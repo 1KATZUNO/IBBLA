@@ -17,6 +17,7 @@
             ['ruta' => 'reportes.cultos.pdf', 'params' => ['accion' => 'ver'], 'texto' => 'Ver PDF', 'clase' => 'btn-secondary', 'nueva' => true],
             ['ruta' => 'reportes.cultos.pdf', 'params' => ['accion' => 'descargar'], 'texto' => 'Descargar PDF', 'clase' => 'btn-secondary'],
             ['ruta' => 'reportes.cultos.excel', 'texto' => 'Descargar Excel', 'clase' => 'btn-success'],
+            ['ruta' => 'ingresos-asistencia.pdf-resumen', 'params' => ['accion' => 'ver'], 'texto' => 'Resumen con firmas (PDF)', 'clase' => 'btn-secondary', 'nueva' => true],
         ],
     ])
 
