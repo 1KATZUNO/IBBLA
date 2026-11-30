@@ -32,6 +32,7 @@
         <env name="WHATSAPP_CALLMEBOT_URL" value="https://api.callmebot.com/whatsapp.php"/>
         <env name="CALLMEBOT_TEST_PHONE" value=""/>
         <env name="CALLMEBOT_TEST_APIKEY" value=""/>
+        <env name="IBBLA_CULTOS_PDF_CLASICO" value="false"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>

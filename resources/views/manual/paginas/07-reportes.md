@@ -74,6 +74,10 @@ total en efectivo y el de transferencias, el detalle de cada culto por categorí
 rango (tesoreros y quien recibe el dinero y lo deposita en el banco). Si son muchas firmas, la hoja las lista
 por culto y deja las líneas para firmar a mano.
 
+En las iglesias que usan esta hoja como su PDF de cultos (se activa por instalación; pídeselo a quien administra
+el sistema), **Ver PDF** y **Descargar PDF** entregan también esta hoja, en lugar del PDF de la plantilla común,
+con los cultos del filtro: las fechas, los tipos de culto y los cultos elegidos.
+
 ## Reporte de ingresos
 
 Lo recibido en el rango, **comparado con el periodo anterior** de la misma duración. Si el periodo todavía está en curso (por ejemplo, el mes actual), la pantalla lo avisa y compara solo **los mismos días ya transcurridos** del periodo anterior, para no mostrar como caída un mes que va a medias.

@@ -9,6 +9,7 @@ use App\Services\Reportes\Cultos\GeneradorReporteCultos;
 use App\Services\Reportes\Cultos\ReporteCultos;
 use App\Services\Reportes\Exportaciones\CultosExcel;
 use App\Services\Reportes\Exportaciones\CultosPdf;
+use App\Services\Reportes\Exportaciones\ResumenIngresosPdf;
 use App\Services\Reportes\PeriodoReporte;
 use App\Support\RangoFechas;
 use Illuminate\Http\Request;
@@ -22,6 +23,9 @@ use Symfony\Component\HttpFoundation\Response;
  *   GET /reportes/cultos?fecha_inicio=2026-01-01&fecha_fin=2026-03-31&tipos[]=domingo&cultos[]=12
  *   GET /reportes/cultos/pdf?...&accion=ver|descargar
  *   GET /reportes/cultos/excel?...
+ *
+ * Con ibbla.reportes.cultos_pdf_clasico encendido (preferencia de una instalacion), el PDF es el «Resumen de
+ * ingresos» de una hoja con las firmas en vez del de la plantilla comun; la pantalla y el Excel no cambian.
  */
 class CultosController extends Controller
 {
@@ -48,13 +52,45 @@ class CultosController extends Controller
     public function pdf(Request $request): Response
     {
         $request->validate(['accion' => 'nullable|in:ver,descargar']);
-        $reporte = $this->generador->generar(FiltroCultos::desde($request, FiltroCultos::tiposDisponibles()));
+        $filtro = FiltroCultos::desde($request, FiltroCultos::tiposDisponibles());
+
+        // La instalacion que lo pide (IBBSC) recibe su hoja de siempre en vez del PDF de la plantilla comun
+        if (config('ibbla.reportes.cultos_pdf_clasico')) {
+            return $this->pdfClasico($request, $filtro);
+        }
+
+        $reporte = $this->generador->generar($filtro);
         $contenido = app(CultosPdf::class)->generar($reporte);
         $this->auditar($reporte, 'pdf');
 
+        return $this->respuestaPdf($request, $contenido, CultosPdf::nombreArchivo($reporte));
+    }
+
+    /**
+     * El «Resumen de ingresos» de una hoja con las firmas, con los mismos cultos que la pantalla: el rango que
+     * resolvio el filtro (venga de fechas escritas, de un periodo predefinido o del mes actual por defecto), sus
+     * tipos y los cultos elegidos. La hoja es la de ResumenIngresosPdf, la misma del boton «Resumen con firmas».
+     */
+    private function pdfClasico(Request $request, FiltroCultos $filtro): Response
+    {
+        $rango = $filtro->rango;
+        $hoja = app(ResumenIngresosPdf::class);
+        $datos = $hoja->datos(
+            $hoja->cultos($this->generador->idsDeCultos($filtro)),
+            $rango->inicio->format('d/m/Y').' al '.$rango->fin->format('d/m/Y'),
+        );
+        $contenido = $hoja->dibujar($datos)->output();
+        $this->registrarExportacion($filtro, 'pdf', $datos['cantidadCultos'], $datos['totalGeneral'], ['hoja' => 'resumen-ingresos']);
+
+        return $this->respuestaPdf($request, $contenido, ResumenIngresosPdf::nombreArchivo($rango->inicio));
+    }
+
+    /** ?accion=descargar lo baja; con «ver» (o sin nada) se abre en el navegador. Nunca queda en cache. */
+    private function respuestaPdf(Request $request, string $contenido, string $nombre): Response
+    {
         return response($contenido, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => HeaderUtils::makeDisposition($request->query('accion') === 'descargar' ? 'attachment' : 'inline', CultosPdf::nombreArchivo($reporte)),
+            'Content-Disposition' => HeaderUtils::makeDisposition($request->query('accion') === 'descargar' ? 'attachment' : 'inline', $nombre),
             'Content-Length' => strlen($contenido),
             'Cache-Control' => 'private, no-store, max-age=0',
         ]);
@@ -72,12 +108,17 @@ class CultosController extends Controller
     private function auditar(ReporteCultos $reporte, string $formato): void
     {
         $t = $reporte->totales();
-        $rango = $reporte->filtro->rango;
-        $this->auditoria->registrar('cultos', $formato, PeriodoReporte::deFechas($rango->inicio, $rango->fin), null, 0, [
-            'cultos' => $t['cultos'],
-            'tipos' => $reporte->filtro->tipos,
-            'cultos_elegidos' => $reporte->filtro->cultos,
-            'total' => $t['total'],
-        ]);
+        $this->registrarExportacion($reporte->filtro, $formato, $t['cultos'], $t['total']);
+    }
+
+    /** @param  array<string, mixed>  $extra */
+    private function registrarExportacion(FiltroCultos $filtro, string $formato, int $cultos, float|int $total, array $extra = []): void
+    {
+        $this->auditoria->registrar('cultos', $formato, PeriodoReporte::deFechas($filtro->rango->inicio, $filtro->rango->fin), null, 0, [
+            'cultos' => $cultos,
+            'tipos' => $filtro->tipos,
+            'cultos_elegidos' => $filtro->cultos,
+            'total' => $total,
+        ] + $extra);
     }
 }
