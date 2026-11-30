@@ -20,4 +20,21 @@ return [
         'contrasena_visible' => (bool) env('IBBLA_CONTRASENA_VISIBLE', true),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Reportes: preferencias de una instalacion
+    |--------------------------------------------------------------------------
+    |
+    | cultos_pdf_clasico: con IBBLA_CULTOS_PDF_CLASICO=true, los botones "Ver PDF" y "Descargar PDF" del
+    | Reporte de cultos entregan el "Resumen de ingresos" de una hoja con las firmas (la hoja que IBBSC usaba
+    | en su sistema anterior) en vez del PDF de la plantilla comun, con los mismos cultos del filtro. Apagado
+    | por defecto: es el gusto de una instalacion, no del producto, y va en el .env de ese sitio solamente.
+    | El boton "Resumen con firmas (PDF)" y el Excel no cambian en ningun caso.
+    |
+    */
+
+    'reportes' => [
+        'cultos_pdf_clasico' => (bool) env('IBBLA_CULTOS_PDF_CLASICO', false),
+    ],
+
 ];
