@@ -90,6 +90,17 @@ class GeneradorReporteCultos
         return $this->consulta(new FiltroCultos($filtro->rango, $filtro->tipos))->with('serviceType')->get();
     }
 
+    /**
+     * Ids de los cultos que entran en el filtro (rango, tipos y cultos elegidos), para quien necesita los cultos
+     * completos y no las filas del reporte: la hoja clasica de IBBSC, que lee las firmas.
+     *
+     * @return list<int>
+     */
+    public function idsDeCultos(FiltroCultos $filtro): array
+    {
+        return $this->consulta($filtro)->pluck('id')->all();
+    }
+
     private function consulta(FiltroCultos $filtro): Builder
     {
         // Firmas completas = el pastor y al menos un tesorero con la firma dibujada
