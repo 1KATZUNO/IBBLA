@@ -67,6 +67,13 @@ Cada culto del rango, con lo que se recibió y gastó en él.
 - Si no hay cultos con esos filtros, la pantalla lo dice y sugiere ampliar las fechas (por ejemplo con el atajo **Este año**), quitar tipos o desmarcar cultos.
 - El **Excel** trae las hojas **Resumen** (una fila por culto y totales) y detalle; el **PDF** sale horizontal.
 
+### Resumen con firmas
+
+El botón **Resumen con firmas (PDF)** saca, para las mismas fechas, una sola hoja con el total general, el
+total en efectivo y el de transferencias, el detalle de cada culto por categoría y las firmas de los cultos del
+rango (tesoreros y quien recibe el dinero y lo deposita en el banco). Si son muchas firmas, la hoja las lista
+por culto y deja las líneas para firmar a mano.
+
 ## Reporte de ingresos
 
 Lo recibido en el rango, **comparado con el periodo anterior** de la misma duración. Si el periodo todavía está en curso (por ejemplo, el mes actual), la pantalla lo avisa y compara solo **los mismos días ya transcurridos** del periodo anterior, para no mostrar como caída un mes que va a medias.

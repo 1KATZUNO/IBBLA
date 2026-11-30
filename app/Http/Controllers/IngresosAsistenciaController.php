@@ -404,4 +404,207 @@ class IngresosAsistenciaController extends Controller
             'transferenciasOnly' => $transferenciasOnly,
         ]);
     }
+
+    /**
+     * Resumen de ingresos de un rango de fechas en una sola hoja (carta apaisada): total general, efectivo y
+     * transferencias, el detalle por culto y por categoria, y las firmas de los cultos del rango (tesoreros y
+     * quien recibe y deposita). Es el reporte que usaba IBBSC en su sistema anterior; se llega desde
+     * Reportes > Cultos. ?accion=ver lo abre en el navegador; sin eso, lo descarga.
+     */
+    public function pdfResumen(Request $request)
+    {
+        $categories = tenant_categories();
+        $query = Culto::with(['sobres.detalles', 'ofrendasSueltas', 'egresos'])->orderBy('fecha', 'asc');
+
+        if ($request->filled('fecha_inicio')) {
+            $query->where('fecha', '>=', $request->fecha_inicio);
+        }
+        if ($request->filled('fecha_fin')) {
+            $query->where('fecha', '<=', $request->fecha_fin);
+        }
+
+        $cultos = $query->get();
+
+        $sobresEfectivo = 0.0;
+        $sobresTransferencias = 0.0;
+        $totalSuelto = 0.0;
+        $totalEgresos = 0.0;
+        $cantidadSobres = 0;
+        $registros = [];
+
+        foreach ($cultos as $culto) {
+            $porCategoria = [];
+            foreach ($categories as $cat) {
+                $porCategoria[$cat->slug] = 0.0;
+            }
+
+            foreach ($culto->sobres as $sobre) {
+                $cantidadSobres++;
+
+                if ($sobre->metodo_pago === 'transferencia') {
+                    $sobresTransferencias += $sobre->total_declarado_crc;
+                } else {
+                    $sobresEfectivo += $sobre->total_declarado_crc;
+                }
+
+                // Mismo tipo de cambio que usa el accesor del sobre, para que
+                // las columnas sumen exactamente lo que muestran las tarjetas.
+                $tc = ($sobre->moneda === 'USD' && $sobre->tipo_cambio_venta > 0)
+                    ? (float) $sobre->tipo_cambio_venta
+                    : 1.0;
+
+                foreach ($sobre->detalles as $detalle) {
+                    $slug = strtolower($detalle->categoria);
+                    if (! array_key_exists($slug, $porCategoria)) {
+                        continue;
+                    }
+                    $porCategoria[$slug] += $tc === 1.0
+                        ? (float) $detalle->monto
+                        : round((float) $detalle->monto * $tc, 2);
+                }
+            }
+
+            $sueltoCulto = (float) $culto->ofrendasSueltas->sum(fn ($o) => $o->monto_crc);
+            $egresosCulto = (float) $culto->egresos->sum(fn ($e) => $e->monto_crc);
+            $totalSuelto += $sueltoCulto;
+            $totalEgresos += $egresosCulto;
+
+            $registros[] = $porCategoria + [
+                'fecha' => $culto->fecha->format('d/m/Y'),
+                'tipo' => $culto->tipo_nombre,
+                'suelto' => $sueltoCulto,
+                'egresos' => $egresosCulto,
+                'total' => array_sum($porCategoria) + $sueltoCulto - $egresosCulto,
+            ];
+        }
+
+        $totalEfectivo = $sobresEfectivo + $totalSuelto - $totalEgresos;
+        $totalTransferencias = $sobresTransferencias;
+        $totalGeneral = $totalEfectivo + $totalTransferencias;
+        $hayEgresos = $totalEgresos > 0;
+
+        // Texto del periodo a partir de lo que el usuario filtro.
+        if ($request->filled('fecha_inicio') && $request->filled('fecha_fin')) {
+            $periodoTexto = Carbon::parse($request->fecha_inicio)->format('d/m/Y')
+                .' al '.Carbon::parse($request->fecha_fin)->format('d/m/Y');
+        } elseif ($request->filled('fecha_inicio')) {
+            $periodoTexto = 'Desde el '.Carbon::parse($request->fecha_inicio)->format('d/m/Y');
+        } elseif ($request->filled('fecha_fin')) {
+            $periodoTexto = 'Hasta el '.Carbon::parse($request->fecha_fin)->format('d/m/Y');
+        } else {
+            $periodoTexto = $cultos->isNotEmpty()
+                ? $cultos->first()->fecha->format('d/m/Y').' al '.$cultos->last()->fecha->format('d/m/Y')
+                : 'Todos los registros';
+        }
+
+        // Firmas: se recogen las de todos los cultos del rango, no solo las de
+        // uno. Antes solo salian si el rango cubria exactamente un culto, y
+        // como los domingos tienen dos (AM y PM) hasta eligiendo un solo dia
+        // el resumen salia con las lineas en blanco.
+        $bloques = [];
+        $porCulto = [];
+        $variosCultos = $cultos->count() > 1;
+
+        foreach ($cultos as $c) {
+            $etiqueta = $c->fecha->format('d/m/Y') . ' · ' . $c->tipo_nombre;
+
+            foreach ($this->firmasTesorerosDe($c) as $t) {
+                $bloques[] = [
+                    'nombre' => $t['nombre'],
+                    'imagen' => $t['imagen'],
+                    'rol' => 'Tesorero',
+                    'detalle' => $variosCultos ? $etiqueta : '',
+                ];
+                $porCulto[$etiqueta][] = $t['nombre'] !== '' ? $t['nombre'] : '(firma sin nombre)';
+            }
+
+            $dep = trim((string) ($c->firma_pastor ?? ''));
+            $depImg = (string) ($c->firma_pastor_imagen ?? '');
+            if ($dep !== '' || $depImg !== '') {
+                $bloques[] = [
+                    'nombre' => $dep,
+                    'imagen' => $depImg,
+                    'rol' => 'Recibido por · deposita en banco',
+                    'detalle' => $variosCultos ? $etiqueta : '',
+                ];
+                $porCulto[$etiqueta][] = ($dep !== '' ? $dep : '(firma sin nombre)') . ' — recibido';
+            }
+        }
+
+        // Con pocas firmas caben los bloques; con muchas no, asi que se listan
+        // por culto y se dejan lineas en blanco para firmar el resumen a mano.
+        $firmasPorCulto = [];
+        if (count($bloques) > 6) {
+            $firmasPorCulto = $porCulto;
+            $bloques = [];
+        }
+
+        $firmas = $bloques ?: [
+            ['nombre' => '', 'imagen' => '', 'rol' => 'Tesorero', 'detalle' => ''],
+            ['nombre' => '', 'imagen' => '', 'rol' => 'Tesorero', 'detalle' => ''],
+            ['nombre' => '', 'imagen' => '', 'rol' => 'Recibido por · deposita en banco', 'detalle' => ''],
+        ];
+
+        $pdf = Pdf::loadView('pdfs.resumen-ingresos', [
+            'periodoTexto' => $periodoTexto,
+            'cantidadCultos' => $cultos->count(),
+            'cantidadSobres' => $cantidadSobres,
+            'categories' => $categories,
+            'registros' => $registros,
+            'hayEgresos' => $hayEgresos,
+            'sobresEfectivo' => $sobresEfectivo,
+            'sobresTransferencias' => $sobresTransferencias,
+            'totalSuelto' => $totalSuelto,
+            'totalEgresos' => $totalEgresos,
+            'totalEfectivo' => $totalEfectivo,
+            'totalTransferencias' => $totalTransferencias,
+            'totalGeneral' => $totalGeneral,
+            'firmas' => $firmas,
+            'firmasPorCulto' => $firmasPorCulto,
+        ] + tenant_pdf_data())->setPaper('a4', 'landscape');
+
+        $sufijo = $request->filled('fecha_inicio')
+            ? Carbon::parse($request->fecha_inicio)->format('Y-m-d')
+            : now()->format('Y-m-d');
+
+        $archivo = 'resumen_ingresos_'.$sufijo.'.pdf';
+
+        return $request->query('accion') === 'ver' ? $pdf->stream($archivo) : $pdf->download($archivo);
+    }
+
+    /** Firmas de los tesoreros de un culto: con imagen si la hay; si no, solo los nombres. */
+    protected function firmasTesorerosDe(Culto $culto): array
+    {
+        $comoArreglo = function ($valor) {
+            if (is_array($valor)) {
+                return $valor;
+            }
+            if (is_string($valor) && $valor !== '') {
+                $decodificado = json_decode($valor, true);
+                return is_array($decodificado) ? $decodificado : [];
+            }
+
+            return [];
+        };
+
+        $firmas = [];
+        foreach ($comoArreglo($culto->firmas_tesoreros_imagenes) as $t) {
+            $nombre = trim((string) (is_array($t) ? ($t['nombre'] ?? '') : $t));
+            $imagen = is_array($t) ? (string) ($t['imagen'] ?? '') : '';
+            if ($nombre !== '' || $imagen !== '') {
+                $firmas[] = ['nombre' => $nombre, 'imagen' => $imagen];
+            }
+        }
+
+        if (empty($firmas)) {
+            foreach ($comoArreglo($culto->firmas_tesoreros) as $n) {
+                $nombre = trim((string) $n);
+                if ($nombre !== '') {
+                    $firmas[] = ['nombre' => $nombre, 'imagen' => ''];
+                }
+            }
+        }
+
+        return $firmas;
+    }
 }
