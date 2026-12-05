@@ -213,6 +213,7 @@
     @php
         $pastor = $culto->firma_pastor ?? '';
         $pastorImagen = $culto->firma_pastor_imagen ?? '';
+        $etiquetaPastor = etiqueta_firma_pastor();
         $tesorerosImagenes = $culto->firmas_tesoreros_imagenes ?? [];
         // Respaldo con los nombres antiguos si no hay imagenes
         if (empty($tesorerosImagenes)) {
@@ -236,8 +237,8 @@
                 <td style="width: {{ $anchoFirma }}%;">
                     @if(!empty($pastorImagen))<img src="{{ $pastorImagen }}" style="max-height: 45px; max-width: 120px;" alt="">@endif
                     <div class="linea">
-                        <div class="nombre">{{ $pastor ?: 'Pastor' }}</div>
-                        <div class="cargo">Pastor</div>
+                        <div class="nombre">{{ $pastor ?: $etiquetaPastor }}</div>
+                        <div class="cargo">{{ $etiquetaPastor }}</div>
                     </div>
                 </td>
             </tr>
