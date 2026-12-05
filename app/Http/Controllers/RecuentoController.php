@@ -547,7 +547,7 @@ class RecuentoController extends Controller
     private function resumenFirmas(Culto $culto): array
     {
         $huella = fn (?string $img) => $img ? substr(sha1($img), 0, 10) : null;
-        $firmas = ['Pastor' => [
+        $firmas = [etiqueta_firma_pastor() => [
             'nombre' => (string) $culto->firma_pastor,
             'firmada' => (bool) $culto->firma_pastor_imagen,
             'huella' => $huella($culto->firma_pastor_imagen),

@@ -218,7 +218,7 @@
         const firmar = e.target.closest('[data-firmar]');
         if (firmar) {
             if (firmar.dataset.firmar === 'pastor') {
-                abrirFirma(document.getElementById('firma_pastor_nombre').value || 'Pastor',
+                abrirFirma(document.getElementById('firma_pastor_nombre').value || @json(etiqueta_firma_pastor()),
                     document.getElementById('firma_pastor_imagen'), document.getElementById('preview_pastor'));
             } else {
                 const fila = firmar.closest('.tesorero-row');
