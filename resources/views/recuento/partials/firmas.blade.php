@@ -6,6 +6,8 @@
         $tesorerosFirmas = array_map(fn ($n) => ['nombre' => $n, 'imagen' => ''], $culto->firmas_tesoreros ?? []);
     }
     $tesorerosFirmas = old('firmas_tesoreros', $tesorerosFirmas);
+    // «Pastor» en IBBLA; cada instalacion le puede poner otro nombre (en IBBSC firma quien recibe el efectivo)
+    $etiquetaPastor = etiqueta_firma_pastor();
 @endphp
 <section class="bg-white rounded-lg shadow p-4 sm:p-6" aria-labelledby="titulo-firmas">
     <h3 id="titulo-firmas" class="text-lg font-semibold text-gray-900 mb-4">Firmas del recuento</h3>
@@ -14,11 +16,11 @@
         {{-- Solo lectura: se ven las firmas, sin campos --}}
         <dl class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
             <div class="rounded-lg border border-gray-200 p-3">
-                <dt class="text-xs font-medium uppercase tracking-wide text-gray-500">Pastor</dt>
+                <dt class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ $etiquetaPastor }}</dt>
                 <dd class="mt-1 text-sm text-gray-900">{{ $culto->firma_pastor ?: 'Sin nombre' }}</dd>
                 <dd class="mt-2 h-14 flex items-center">
                     @if($culto->firma_pastor_imagen)
-                        <img src="{{ $culto->firma_pastor_imagen }}" alt="Firma del pastor" class="max-h-14 object-contain">
+                        <img src="{{ $culto->firma_pastor_imagen }}" alt="Firma: {{ $etiquetaPastor }}" class="max-h-14 object-contain">
                     @else
                         <span class="text-xs text-gray-400">Sin firma</span>
                     @endif
@@ -48,12 +50,12 @@
             @endif
 
             <div class="border rounded-lg p-4 bg-gray-50">
-                <label for="firma_pastor_nombre" class="block text-sm font-medium text-gray-700 mb-2">Pastor</label>
+                <label for="firma_pastor_nombre" class="block text-sm font-medium text-gray-700 mb-2">{{ $etiquetaPastor }}</label>
                 <div class="flex flex-wrap gap-3 items-center">
                     <input type="text" name="firma_pastor" id="firma_pastor_nombre" autocomplete="off"
                            value="{{ old('firma_pastor', $culto->firma_pastor) }}"
                            class="flex-1 min-w-[200px] min-h-[44px] rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                           placeholder="Nombre del pastor">
+                           placeholder="Nombre de quien firma">
                     <input type="hidden" name="firma_pastor_imagen" id="firma_pastor_imagen"
                            value="{{ old('firma_pastor_imagen', $culto->firma_pastor_imagen) }}">
                     <button type="button" data-firmar="pastor" class="btn bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 focus-visible:ring-blue-500">
@@ -62,7 +64,7 @@
                     </button>
                     <div id="preview_pastor" class="w-24 h-12 border rounded bg-white flex items-center justify-center overflow-hidden">
                         @if($culto->firma_pastor_imagen)
-                            <img src="{{ $culto->firma_pastor_imagen }}" alt="Firma del pastor" class="max-w-full max-h-full object-contain">
+                            <img src="{{ $culto->firma_pastor_imagen }}" alt="Firma: {{ $etiquetaPastor }}" class="max-w-full max-h-full object-contain">
                         @else
                             <span class="text-xs text-gray-400">Sin firma</span>
                         @endif

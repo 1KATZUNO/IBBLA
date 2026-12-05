@@ -108,7 +108,8 @@ Al cerrar:
 
 ## Las firmas del recuento
 
-Al final de la pantalla del culto están las **Firmas del recuento**: el **Pastor** y los **Tesoreros**.
+Al final de la pantalla del culto están las **Firmas del recuento**: el **Pastor** y los **Tesoreros**. En una iglesia donde esa
+firma no es la del pastor, la casilla lleva el nombre que use la iglesia (por ejemplo, **Responsable del efectivo**).
 
 1. Escribe el nombre y toca **Firmar**. Se abre un recuadro: dibuja la firma con el mouse o con el dedo y toca **Guardar firma** (o **Limpiar** para empezar de nuevo).
 2. Para más de un tesorero, toca **Agregar tesorero**; cada uno tiene su nombre y su **Firmar**.

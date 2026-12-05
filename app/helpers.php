@@ -62,6 +62,19 @@ if (! function_exists('url_manifiesto')) {
     }
 }
 
+if (! function_exists('etiqueta_firma_pastor')) {
+    /**
+     * Nombre de la firma que acompana a la de los tesoreros en el recuento: «Pastor» salvo que la instalacion
+     * le ponga otro (config ibbla.firmas.etiqueta_pastor; en IBBSC firma quien recibe el efectivo).
+     */
+    function etiqueta_firma_pastor(): string
+    {
+        $etiqueta = trim((string) config('ibbla.firmas.etiqueta_pastor'));
+
+        return $etiqueta !== '' ? $etiqueta : 'Pastor';
+    }
+}
+
 if (! function_exists('tenant_title')) {
     /**
      * Construye el título de página con las siglas del tenant actual.

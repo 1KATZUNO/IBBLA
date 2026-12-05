@@ -37,4 +37,19 @@ return [
         'cultos_pdf_clasico' => (bool) env('IBBLA_CULTOS_PDF_CLASICO', false),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Firmas del recuento: nombre de la firma que acompana a la de los tesoreros
+    |--------------------------------------------------------------------------
+    |
+    | etiqueta_pastor: como se llama esa firma en la pantalla del culto y en el PDF del recuento. En IBBLA
+    | firma el pastor; en IBBSC firma quien recibe el efectivo, y su .env pone
+    | IBBLA_FIRMA_PASTOR_ETIQUETA="Responsable del efectivo". Solo cambia el texto: el dato se guarda igual.
+    |
+    */
+
+    'firmas' => [
+        'etiqueta_pastor' => env('IBBLA_FIRMA_PASTOR_ETIQUETA') ?: 'Pastor',
+    ],
+
 ];
