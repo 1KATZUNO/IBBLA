@@ -79,8 +79,10 @@ class ResumenIngresosPdf
                 $porCategoria[$cat->slug] = 0.0;
             }
 
+            $sobresCulto = 0.0;
             foreach ($culto->sobres as $sobre) {
                 $cantidadSobres++;
+                $sobresCulto += (float) $sobre->total_declarado_crc;
 
                 if ($sobre->metodo_pago === 'transferencia') {
                     $sobresTransferencias += $sobre->total_declarado_crc;
@@ -115,7 +117,9 @@ class ResumenIngresosPdf
                 'tipo' => $culto->tipo_nombre,
                 'suelto' => $sueltoCulto,
                 'egresos' => $egresosCulto,
-                'total' => array_sum($porCategoria) + $sueltoCulto - $egresosCulto,
+                // Con el total de los sobres y no con la suma de columnas: lo dado a un rubro retirado (sin columna)
+                // sigue contando, igual que en el total general de la hoja.
+                'total' => $sobresCulto + $sueltoCulto - $egresosCulto,
             ];
         }
 
