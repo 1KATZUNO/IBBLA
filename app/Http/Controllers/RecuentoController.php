@@ -646,9 +646,20 @@ class RecuentoController extends Controller
             $personas->prepend($opcion($sobre->persona, true));
         }
 
+        // Rubros: los activos y, al editar, tambien los que el sobre ya usa aunque se hayan retirado (activa = 0).
+        // Sin ellos el formulario no mostraria esa linea y al guardar se borraria el monto (update rehace los detalles).
+        $categorias = tenant_categories(['es_ofrenda_suelta' => false]);
+        $retiradas = $sobre ? $sobre->detalles->pluck('categoria')->map(fn ($c) => strtolower((string) $c))
+            ->unique()->diff($categorias->pluck('slug'))->values() : collect();
+        if ($retiradas->isNotEmpty() && tenant()) {
+            $categorias = $categorias->concat(
+                tenant()->categories()->where('activa', false)->whereIn('slug', $retiradas->all())->orderBy('orden')->get()
+            )->values();
+        }
+
         return [
             'culto' => $culto,
-            'categorias' => tenant_categories(['es_ofrenda_suelta' => false]),
+            'categorias' => $categorias,
             // Para el buscador de persona: solo lo necesario (nombre, PIN, telefono y si esta inactiva)
             'personas' => $personas->values(),
         ];
