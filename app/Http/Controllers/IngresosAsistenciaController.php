@@ -382,7 +382,7 @@ class IngresosAsistenciaController extends Controller
     private function pdfRecuento(Culto $culto, bool $transferenciasOnly)
     {
         $culto->load(['sobres.persona', 'sobres.detalles', 'ofrendasSueltas', 'egresos', 'totales', 'cerradoPor:id,name']);
-        $categories = tenant_categories();
+        $categories = tenant_categories(['vigentes_en' => $culto->fecha]);
         $categoriasSobre = $categories->where('es_ofrenda_suelta', false)->values();
 
         $sobres = $culto->sobres->sortBy('numero_sobre')->values();

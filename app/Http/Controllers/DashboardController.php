@@ -25,7 +25,7 @@ class DashboardController extends Controller
         $rango = RangoFechas::desdeRequest($request, RangoFechas::MODO_MES);
         $anterior = $rango->anterior();
 
-        $categories = tenant_categories();
+        $categories = tenant_categories(['vigentes_en' => $rango->inicio]);
         $categoriaSlugs = $categories->pluck('slug')->toArray();
 
         $cultos = $this->cultosEntre($rango);

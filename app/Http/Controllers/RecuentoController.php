@@ -89,7 +89,7 @@ class RecuentoController extends Controller
     public function culto(Request $request, Culto $culto)
     {
         $culto->load(['totales', 'serviceType', 'cerradoPor:id,name']);
-        $categorias = tenant_categories(['es_ofrenda_suelta' => false]);
+        $categorias = tenant_categories(['es_ofrenda_suelta' => false, 'vigentes_en' => $culto->fecha]);
         $sobres = $culto->sobres()->with(['persona', 'detalles'])->orderBy('numero_sobre')->get();
         $ofrendasSueltas = $culto->ofrendasSueltas()->orderBy('created_at')->get();
         $egresos = $culto->egresos()->orderBy('created_at')->get();
@@ -646,14 +646,15 @@ class RecuentoController extends Controller
             $personas->prepend($opcion($sobre->persona, true));
         }
 
-        // Rubros: los activos y, al editar, tambien los que el sobre ya usa aunque se hayan retirado (activa = 0).
-        // Sin ellos el formulario no mostraria esa linea y al guardar se borraria el monto (update rehace los detalles).
-        $categorias = tenant_categories(['es_ofrenda_suelta' => false]);
+        // Rubros vigentes en la fecha del culto y, al editar, tambien los que el sobre ya usa aunque esten retirados o
+        // inactivos. Sin ellos el formulario no mostraria esa linea y al guardar se borraria el monto (update rehace
+        // los detalles).
+        $categorias = tenant_categories(['es_ofrenda_suelta' => false, 'vigentes_en' => $culto->fecha]);
         $retiradas = $sobre ? $sobre->detalles->pluck('categoria')->map(fn ($c) => strtolower((string) $c))
             ->unique()->diff($categorias->pluck('slug'))->values() : collect();
         if ($retiradas->isNotEmpty() && tenant()) {
             $categorias = $categorias->concat(
-                tenant()->categories()->where('activa', false)->whereIn('slug', $retiradas->all())->orderBy('orden')->get()
+                tenant()->categories()->where('es_ofrenda_suelta', false)->whereIn('slug', $retiradas->all())->orderBy('orden')->get()
             )->values();
         }
 

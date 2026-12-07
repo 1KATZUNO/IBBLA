@@ -118,6 +118,9 @@ if (! function_exists('tenant_categories')) {
     /**
      * Get active categories for the current tenant.
      * Falls back to default categories if no tenant is set.
+     *
+     * Filtro 'vigentes_en' => fecha: deja fuera los rubros retirados (retirada_desde) en esa fecha o antes. Para un
+     * culto va su fecha; para un rango, el primer dia (si el rango empieza antes del retiro, el rubro sigue saliendo).
      */
     function tenant_categories(array $filters = []): \Illuminate\Support\Collection
     {
@@ -131,6 +134,10 @@ if (! function_exists('tenant_categories')) {
             }
             if (isset($filters['es_ofrenda_suelta'])) {
                 $query->where('es_ofrenda_suelta', $filters['es_ofrenda_suelta']);
+            }
+            if (! empty($filters['vigentes_en'])) {
+                $fecha = \Carbon\Carbon::parse($filters['vigentes_en'])->toDateString();
+                $query->where(fn ($q) => $q->whereNull('retirada_desde')->orWhereDate('retirada_desde', '>', $fecha));
             }
 
             return $query->orderBy('orden')->get();
