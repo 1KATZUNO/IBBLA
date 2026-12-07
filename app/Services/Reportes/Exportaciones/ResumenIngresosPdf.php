@@ -64,7 +64,8 @@ class ResumenIngresosPdf
      */
     public function datos(Collection $cultos, string $periodoTexto): array
     {
-        $categories = tenant_categories();
+        // Rubros vigentes desde el primer culto de la hoja (un rubro retirado sale si la hoja empieza antes del retiro)
+        $categories = tenant_categories(['vigentes_en' => $cultos->min('fecha')]);
 
         $sobresEfectivo = 0.0;
         $sobresTransferencias = 0.0;
