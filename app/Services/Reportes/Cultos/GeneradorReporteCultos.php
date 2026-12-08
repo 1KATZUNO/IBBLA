@@ -23,7 +23,7 @@ class GeneradorReporteCultos
 
     public function generar(FiltroCultos $filtro, ?Collection $categorias = null): ReporteCultos
     {
-        $categorias ??= tenant_categories(['es_ofrenda_suelta' => false, 'vigentes_en' => $filtro->rango->inicio]);
+        $categorias ??= tenant_categories(['es_ofrenda_suelta' => false, 'vigentes_entre' => [$filtro->rango->inicio, $filtro->rango->fin]]);
         $cultos = $this->consulta($filtro)->with('serviceType')->get();
         $ids = $cultos->modelKeys();
 
