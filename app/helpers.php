@@ -119,8 +119,10 @@ if (! function_exists('tenant_categories')) {
      * Get active categories for the current tenant.
      * Falls back to default categories if no tenant is set.
      *
-     * Filtro 'vigentes_en' => fecha: deja fuera los rubros retirados (retirada_desde) en esa fecha o antes. Para un
-     * culto va su fecha; para un rango, el primer dia (si el rango empieza antes del retiro, el rubro sigue saliendo).
+     * Vigencia de cada rubro (vigente_desde / retirada_desde):
+     *  - 'vigentes_en' => fecha (un culto): solo los que rigen ese dia.
+     *  - 'vigentes_entre' => [inicio, fin] (un rango): los que rigen en algun dia del rango; asi un rango que cruza el
+     *    cambio muestra el rubro que sale y el que entra.
      */
     function tenant_categories(array $filters = []): \Illuminate\Support\Collection
     {
@@ -135,9 +137,14 @@ if (! function_exists('tenant_categories')) {
             if (isset($filters['es_ofrenda_suelta'])) {
                 $query->where('es_ofrenda_suelta', $filters['es_ofrenda_suelta']);
             }
-            if (! empty($filters['vigentes_en'])) {
-                $fecha = \Carbon\Carbon::parse($filters['vigentes_en'])->toDateString();
-                $query->where(fn ($q) => $q->whereNull('retirada_desde')->orWhereDate('retirada_desde', '>', $fecha));
+            $rango = ! empty($filters['vigentes_en'])
+                ? [$filters['vigentes_en'], $filters['vigentes_en']]
+                : ($filters['vigentes_entre'] ?? null);
+            if ($rango && $rango[0] && $rango[1]) {
+                $inicio = \Carbon\Carbon::parse($rango[0])->toDateString();
+                $fin = \Carbon\Carbon::parse($rango[1])->toDateString();
+                $query->where(fn ($q) => $q->whereNull('vigente_desde')->orWhereDate('vigente_desde', '<=', $fin))
+                    ->where(fn ($q) => $q->whereNull('retirada_desde')->orWhereDate('retirada_desde', '>', $inicio));
             }
 
             return $query->orderBy('orden')->get();

@@ -25,6 +25,34 @@ class RubroRetiradoTest extends TestCase
         parent::setUp();
         $this->iglesia = $this->crearIglesia();
         TenantCategory::where('tenant_id', $this->iglesia->id)->where('slug', 'micro')->update(['retirada_desde' => '2026-12-01']);
+        // Y entra «Alcance Local» desde la misma fecha
+        TenantCategory::create([
+            'tenant_id' => $this->iglesia->id, 'nombre' => 'Alcance Local', 'slug' => 'alcance_local', 'tipo' => 'ambos',
+            'excluir_de_promesas' => false, 'es_ofrenda_suelta' => false, 'orden' => 20, 'activa' => true,
+            'vigente_desde' => '2026-12-01',
+        ]);
+    }
+
+    public function test_el_rubro_nuevo_sale_desde_su_fecha_y_no_en_los_cultos_anteriores(): void
+    {
+        $admin = $this->crearUsuario($this->iglesia, 'admin');
+        $noviembre = $this->crearCulto($this->iglesia, '2026-11-29');
+        $diciembre = $this->crearCulto($this->iglesia, '2026-12-06');
+
+        $this->actingAs($admin)->get(route('recuento.create', ['culto_id' => $noviembre->id]))
+            ->assertOk()->assertDontSee('id="monto_alcance_local"', false);
+        $this->actingAs($admin)->get(route('recuento.culto', $noviembre))
+            ->assertOk()->assertDontSee('Alcance Local');
+        $this->actingAs($admin)->get(route('recuento.create', ['culto_id' => $diciembre->id]))
+            ->assertOk()->assertSee('id="monto_alcance_local"', false);
+
+        // Un rango que cruza el cambio lleva el rubro que sale y el que entra
+        $this->actingAs($admin);
+        $slugs = tenant_categories(['vigentes_entre' => ['2026-11-01', '2026-12-31']])->pluck('slug')->all();
+        $this->assertContains('micro', $slugs);
+        $this->assertContains('alcance_local', $slugs);
+        $this->assertNotContains('alcance_local', tenant_categories(['vigentes_entre' => ['2026-11-01', '2026-11-30']])->pluck('slug')->all());
+        $this->assertNotContains('micro', tenant_categories(['vigentes_entre' => ['2026-12-01', '2026-12-31']])->pluck('slug')->all());
     }
 
     public function test_los_cultos_desde_la_fecha_de_retiro_no_ofrecen_el_rubro(): void
