@@ -85,7 +85,7 @@
                     <div>
                         <label for="desde" class="block text-sm font-medium text-gray-700 mb-1">Desde</label>
                         <input type="date" name="desde" id="desde" :disabled="periodo !== 'fechas'"
-                               value="{{ $esFechas ? $periodo->desde->toDateString() : now()->startOfYear()->toDateString() }}"
+                               value="{{ $esFechas ? $periodo->desde->toDateString() : app(\App\Services\Reportes\PeriodosPorCorte::class)->inicio()->toDateString() }}"
                                class="w-full min-h-[44px] rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
                     </div>
                     <div>
@@ -109,7 +109,7 @@
 
             <div class="flex flex-wrap items-center gap-3 mt-4">
                 <button type="submit" class="btn-primary">Consultar</button>
-                <a href="{{ route('reportes.estados-cuenta') }}" class="btn-secondary" title="Enero al mes actual, todas las personas activas">Limpiar</a>
+                <a href="{{ route('reportes.estados-cuenta') }}" class="btn-secondary" title="El corte actual hasta hoy, todas las personas activas">Limpiar</a>
                 <div class="flex flex-wrap gap-2 ml-auto">
                     <a href="{{ route('reportes.estados-cuenta.pdf', $parametros + ['accion' => 'ver']) }}" target="_blank" rel="noopener" class="btn-secondary">Ver PDF</a>
                     <a href="{{ route('reportes.estados-cuenta.pdf', $parametros + ['accion' => 'descargar']) }}" class="btn-secondary">Descargar PDF</a>

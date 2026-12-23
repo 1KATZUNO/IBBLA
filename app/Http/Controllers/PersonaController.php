@@ -11,7 +11,7 @@ use App\Models\Ministerio;
 use App\Models\User;
 use App\Services\Reportes\Dinero;
 use App\Services\Reportes\MotorReportes;
-use App\Services\Reportes\PeriodoReporte;
+use App\Services\Reportes\PeriodosPorCorte;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -638,7 +638,7 @@ class PersonaController extends Controller
     }
 
     /**
-     * Genera un reporte PDF de contribuciones acumuladas desde enero hasta el mes actual: una fila
+     * Genera un reporte PDF de contribuciones acumuladas desde que empezó el corte hasta hoy: una fila
      * por persona activa que dio algo, una columna por categoria de la iglesia.
      *
      * Las cifras salen del motor unico (Reportes\MotorReportes): antes este reporte sumaba los
@@ -651,16 +651,14 @@ class PersonaController extends Controller
             'accion' => 'required|in:ver,descargar',
         ]);
 
-        // Desde enero del anio actual hasta hoy (el motor no cuenta nada posterior a hoy)
-        $anioActual = now()->year;
-        $mesActual = now()->month;
+        // Del inicio del corte de la iglesia a hoy (el motor no cuenta nada posterior a hoy)
         $personas = Persona::where('activo', true)
             ->orderBy('nombre')
             ->get(['id', 'nombre', 'activo']);
-        $resultado = $motor->calcular(PeriodoReporte::deMeses($anioActual, 1, $mesActual), $personas);
+        $resultado = $motor->calcular(app(PeriodosPorCorte::class)->de()->periodo(), $personas);
 
         $contenido = $pdf->generar($resultado, $personas);
-        $nombreArchivo = 'reporte-contribuciones-' . $anioActual . '-' . str_pad($mesActual, 2, '0', STR_PAD_LEFT) . '.pdf';
+        $nombreArchivo = 'reporte-contribuciones-' . now()->format('Y-m') . '.pdf';
         $disposicion = $validated['accion'] === 'descargar' ? 'attachment' : 'inline';
 
         return response($contenido, 200, [

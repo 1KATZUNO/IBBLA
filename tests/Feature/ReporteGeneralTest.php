@@ -47,8 +47,8 @@ class ReporteGeneralTest extends TestCase
             ->assertSee('Del 1 de enero al 20 de marzo de 2026')
             ->assertSee('Marzo todavía no termina')
             ->assertSeeInOrder(['Ana Mora', '₡68,826', 'Le falta ₡10,175', 'Beto Rojas', 'Sin promesa', 'Carla Solano'])
-            ->assertSee(route('reportes.general.excel', ['anio' => 2026]))
-            ->assertSee(route('reportes.general.persona', ['persona' => $this->ana->id, 'formato' => 'pdf', 'anio' => 2026]))
+            ->assertSee(route('reportes.general.excel', ['corte' => '2026-01']))
+            ->assertSee(route('reportes.general.persona', ['persona' => $this->ana->id, 'formato' => 'pdf', 'corte' => '2026-01']))
             ->assertDontSee('Sin Nada')
             ->assertDontSee('Zoe Ajena')
             ->assertDontSee('Diego Inactivo');
@@ -164,14 +164,14 @@ class ReporteGeneralTest extends TestCase
     {
         Carbon::setTestNow('2027-01-05 10:00:00');
 
-        $this->get(route('reportes.general', ['anio' => 2026]))->assertOk()
+        $this->get(route('reportes.general', ['corte' => '2026-01']))->assertOk()
             ->assertSee('Del 1 de enero al 31 de diciembre de 2026')
             ->assertDontSee('todavía no termina')
             // 68.825,50 + 15.000 + 48.000,75 + 99.999 de noviembre
             ->assertSee('₡231,825');
-        $this->assertStringContainsString('reporte-general-2026.pdf', $this->get(route('reportes.general.pdf', ['anio' => 2026]))->headers->get('Content-Disposition'));
-        // Un año que no se ofrece cae en el actual.
-        $this->get(route('reportes.general', ['anio' => 1990]))->assertOk()->assertSee('de 2027');
+        $this->assertStringContainsString('reporte-general-2026.pdf', $this->get(route('reportes.general.pdf', ['corte' => '2026-01']))->headers->get('Content-Disposition'));
+        // Un corte que no se ofrece cae en el actual.
+        $this->get(route('reportes.general', ['corte' => '1990-01']))->assertOk()->assertSee('de 2027');
     }
 
     public function test_sin_datos_lo_dice(): void
@@ -179,7 +179,7 @@ class ReporteGeneralTest extends TestCase
         Carbon::setTestNow('2024-05-05 10:00:00');
         \App\Models\Promesa::query()->delete();
 
-        $this->get(route('reportes.general'))->assertOk()->assertSee('No hay aportes ni promesas en 2024');
+        $this->get(route('reportes.general'))->assertOk()->assertSee('No hay aportes ni promesas en este corte (Enero a diciembre 2024)');
         $this->get(route('reportes.general.pdf'))->assertOk();
         $this->get(route('reportes.general.excel'))->assertOk();
     }

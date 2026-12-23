@@ -38,18 +38,18 @@
         </div>
     </div>
 
-    <!-- Año (año en curso: corte hoy; años anteriores: al 31 de diciembre) -->
+    <!-- Corte (el actual va hasta hoy; los anteriores, completos) -->
     <div class="bg-white rounded-lg shadow p-6">
         <form method="GET" class="flex flex-wrap items-end gap-4">
             <div>
-                <label for="anio-compromisos" class="block text-sm font-medium text-gray-700 mb-2">Año</label>
-                <select id="anio-compromisos" name="año" class="min-h-[44px] rounded-md border-gray-300" onchange="this.form.submit()">
-                    @foreach($anios as $y)
-                        <option value="{{ $y }}" {{ $año == $y ? 'selected' : '' }}>{{ $y }}</option>
+                <label for="corte-compromisos" class="block text-sm font-medium text-gray-700 mb-2">Corte</label>
+                <select id="corte-compromisos" name="corte" class="min-h-[44px] rounded-md border-gray-300" onchange="this.form.submit()">
+                    @foreach($cortes as $opcion)
+                        <option value="{{ $opcion->clave() }}" @selected($opcion->clave() === $elegido->clave())>{{ $opcion->nombre() }}</option>
                     @endforeach
                 </select>
             </div>
-            <p class="text-sm text-gray-600 pb-2">{{ $d['periodo'] }} · solo consulta, no modifica nada.</p>
+            <p class="text-sm text-gray-600 pb-2">{{ $d['periodo_texto'] }} · solo consulta, no modifica nada.</p>
         </form>
     </div>
 

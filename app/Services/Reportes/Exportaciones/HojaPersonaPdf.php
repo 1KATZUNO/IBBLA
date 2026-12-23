@@ -66,7 +66,7 @@ class HojaPersonaPdf
         // Solo las categorias en que dio algo: las que prometio y no ha dado salen en «Sus promesas».
         $categorias = array_filter($datos['categorias'], fn (string $slug) => $datos['totales_categoria'][$slug] > 0, ARRAY_FILTER_USE_KEY);
 
-        $columnas = [['titulo' => 'Mes', 'ancho' => 1.7]];
+        $columnas = [['titulo' => 'Mes', 'ancho' => max(array_map(fn (array $m) => mb_strlen($m['nombre']), $datos['meses'])) > 10 ? 2.3 : 1.7]];
         foreach ($categorias as $nombre) {
             // Un poco mas de ancho para las palabras largas («Construcción»), que si no salen con letra chica.
             $palabra = max(array_map('mb_strlen', explode(' ', $nombre)));

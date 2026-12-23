@@ -33,6 +33,7 @@ class CortePromesas extends Model
         'tenant_id',
         'nombre',
         'inicia_el',
+        'abre_periodo',
         'activado_at',
         'creado_por',
         'activado_por',
@@ -41,6 +42,7 @@ class CortePromesas extends Model
 
     protected $casts = [
         'inicia_el' => 'date',
+        'abre_periodo' => 'boolean',
         'activado_at' => 'datetime',
         'categorias_nuevas' => 'array',
     ];
