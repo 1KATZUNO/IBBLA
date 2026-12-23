@@ -9,6 +9,7 @@ use App\Services\Reportes\EstadoCuenta;
 use App\Services\Reportes\Exportaciones\HojaPersonaPdf;
 use App\Services\Reportes\MotorReportes;
 use App\Services\Reportes\PeriodoReporte;
+use App\Services\Reportes\PeriodosPorCorte;
 use App\Services\Reportes\ResultadoMotor;
 use DateTimeInterface;
 use Illuminate\Support\Carbon;
@@ -75,22 +76,26 @@ class InformePersonaService
         ]);
     }
 
-    /** El periodo del informe: de enero al mes de $hasta (hoy por defecto); el motor lo recorta a hoy (corte). */
-    public function periodo(?DateTimeInterface $hasta = null): PeriodoReporte
+    /**
+     * El periodo del informe: desde que empezó el corte de la iglesia (enero si no programa cortes, ver
+     * PeriodosPorCorte) al mes de $hasta (hoy por defecto); el motor lo recorta a hoy.
+     */
+    public function periodo(?DateTimeInterface $hasta = null, ?int $tenantId = null): PeriodoReporte
     {
         $hasta = $hasta ? Carbon::instance($hasta) : now();
+        $desde = app(PeriodosPorCorte::class)->inicio($hasta, $tenantId);
 
-        return PeriodoReporte::deMeses($hasta->year, 1, $hasta->month);
+        return PeriodoReporte::deMeses($desde->year, $desde->month, $hasta->month, $hasta->year);
     }
 
     /**
-     * Cifras del informe, de enero al mes de $hasta (hoy por defecto), todo en colones.
+     * Cifras del informe, del inicio del corte al mes de $hasta (hoy por defecto), todo en colones.
      *
      * @return array<string, mixed>
      */
     public function datos(Persona $persona, ?DateTimeInterface $hasta = null): array
     {
-        $resultado = $this->motor->calcular($this->periodo($hasta), [$persona]);
+        $resultado = $this->motor->calcular($this->periodo($hasta, $persona->tenant_id), [$persona]);
 
         return $this->datosDeCuenta($resultado->cuenta($persona->id), $resultado, $persona);
     }
@@ -190,6 +195,7 @@ class InformePersonaService
         return [
             'persona' => $persona ?? (object) ['id' => $cuenta->id, 'nombre' => $cuenta->nombre],
             'anio' => $periodo->hasta->year,
+            'desde' => $periodo->desde->format('d/m/Y'),
             'mes_actual' => $mesActual,
             'periodo' => $periodo->etiqueta(),
             'periodo_texto' => $periodo->textoFechas(),

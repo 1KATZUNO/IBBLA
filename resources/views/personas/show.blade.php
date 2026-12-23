@@ -77,7 +77,7 @@
         <div class="bg-white rounded-lg shadow p-6">
             <div class="flex items-center">
                 <div class="flex-1">
-                    <p class="text-sm font-medium text-gray-500">Dado en {{ $estadoCuenta['anio'] }} (al {{ $estadoCuenta['corte'] }})</p>
+                    <p class="text-sm font-medium text-gray-500">Dado del {{ $estadoCuenta['desde'] }} al {{ $estadoCuenta['corte'] }}</p>
                     <p class="text-2xl font-bold text-green-600">₡{{ number_format($estadoCuenta['total_dado'], 2) }}</p>
                     @if($estadoCuenta['tiene_compromisos'])
                         <p class="text-xs text-gray-500 mt-1">Compromisos: {{ $estadoCuenta['estado'] }} ({{ $estadoCuenta['diferencia'] >= 0 ? '+' : '-' }}₡{{ number_format(abs($estadoCuenta['diferencia']), 2) }})</p>

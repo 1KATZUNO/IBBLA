@@ -4,33 +4,29 @@ namespace App\Http\Controllers;
 
 use App\Models\Persona;
 use App\Services\InformePersonaService;
+use App\Services\Reportes\PeriodosPorCorte;
 use App\Services\Reportes\SincronizadorCompromisos;
 use Carbon\Carbon;
 
 class CompromisoController extends Controller
 {
-    /** Años que se pueden consultar hacia atrás. */
-    private const ANIOS_ATRAS = 2;
+    /** Cuántos cortes se pueden consultar: el actual y los anteriores. */
+    private const CORTES = 3;
 
     /**
-     * Estado de compromisos de una persona en un año, SOLO LECTURA (QA-025): las mismas cifras del
+     * Estado de compromisos de una persona en un corte, SOLO LECTURA (QA-025): las mismas cifras del
      * estado de cuenta en PDF, de Mi perfil y del reporte de cumplimiento, porque salen del mismo
-     * cálculo (InformePersonaService sobre el motor único). Año en curso: corte hoy; años pasados:
-     * al 31 de diciembre. Ya no guarda nada en la tabla compromisos (eso lo hace
+     * cálculo (InformePersonaService sobre el motor único). El corte en curso va hasta hoy;
+     * los anteriores, completos (ver PeriodosPorCorte). Ya no guarda nada en la tabla compromisos (eso lo hace
      * compromisos:sincronizar).
      */
-    public function show(Persona $persona, InformePersonaService $informe)
+    public function show(Persona $persona, InformePersonaService $informe, PeriodosPorCorte $periodosPorCorte)
     {
-        $hoy = Carbon::today();
-        $año = (int) request('año', $hoy->year);
-        $año = max($hoy->year - self::ANIOS_ATRAS, min($hoy->year, $año));
+        $cortes = $periodosPorCorte->lista(self::CORTES);
+        $elegido = collect($cortes)->first(fn ($c) => $c->clave() === request('corte'), $cortes[0]);
+        $datos = $informe->datos($persona, $elegido->terminado() ? $elegido->hasta : Carbon::today());
 
-        $hasta = $año === $hoy->year ? $hoy : Carbon::create($año, 12, 31);
-        $datos = $informe->datos($persona, $hasta);
-
-        $anios = range($hoy->year, $hoy->year - self::ANIOS_ATRAS);
-
-        return view('compromisos.show', compact('persona', 'año', 'anios', 'datos'));
+        return view('compromisos.show', compact('persona', 'cortes', 'elegido', 'datos'));
     }
 
     /**

@@ -11,16 +11,16 @@
 @endphp
 <div class="space-y-6">
 
-    {{-- 1. Año --}}
+    {{-- 1. Corte --}}
     <form method="GET" action="{{ route('reportes.general') }}" class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6">
-        <h2 class="text-lg font-semibold text-gray-900">1. Elija el año</h2>
-        <div class="flex flex-wrap items-center gap-x-6 gap-y-3 mt-3">
+        <h2 class="text-lg font-semibold text-gray-900">1. Elija el corte</h2>
+        <div class="flex flex-wrap items-center gap-4 mt-3">
             <div>
-                <label for="anio" class="sr-only">Año</label>
-                <select name="anio" id="anio" onchange="this.form.submit()"
-                        class="min-h-[44px] w-36 rounded-lg border-gray-300 text-lg font-semibold shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                    @foreach($anios as $opcion)
-                        <option value="{{ $opcion }}" @selected($opcion === $anio)>{{ $opcion }}</option>
+                <label for="corte" class="sr-only">Corte</label>
+                <select name="corte" id="corte" onchange="this.form.submit()"
+                        class="min-h-[44px] w-full rounded-lg border-gray-300 text-lg font-semibold shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    @foreach($cortes as $opcion)
+                        <option value="{{ $opcion->clave() }}" @selected($opcion->clave() === $elegido->clave())>{{ $opcion->nombre() }}{{ $opcion->terminado() ? '' : ' (en curso)' }}</option>
                     @endforeach
                 </select>
             </div>
@@ -37,8 +37,10 @@
         @if($enCurso)
             <p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3">
                 {{ $enCurso->nombre }} todavía no termina, así que lo prometido de ese mes no se cuenta aún.
-                @if($enCurso->mes === 12)
-                    Para el informe final de {{ $anio }}, vuelva en enero y elija {{ $anio }} aquí arriba.
+                @if($anterior)
+                    Este corte acaba de empezar: para el que ya cerró, elija <strong>{{ $anterior->nombre() }}</strong> aquí arriba.
+                @elseif($enCurso->clave === $elegido->hasta->format('Y-m'))
+                    Para el informe final de este corte, vuelva en {{ $siguienteMes }} y elija <strong>{{ $elegido->nombre() }}</strong> aquí arriba.
                 @endif
             </p>
         @endif
@@ -52,7 +54,7 @@
 
     @if($cantidad === 0)
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 px-6 py-12 text-center">
-            <p class="text-gray-700 font-medium">No hay aportes ni promesas en {{ $anio }}.</p>
+            <p class="text-gray-700 font-medium">No hay aportes ni promesas en este corte ({{ $elegido->nombre() }}).</p>
         </div>
     @else
     {{-- 2. De todos --}}
@@ -104,7 +106,7 @@
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-100">
                     @foreach($lote->estados as $datos)
-                    @php $deLaPersona = ['persona' => $datos['persona']->id, 'anio' => $anio]; @endphp
+                    @php $deLaPersona = ['persona' => $datos['persona']->id, 'corte' => $elegido->clave()]; @endphp
                     <tr class="hover:bg-gray-50" x-show="buscar === '' || limpio(@js($datos['persona']->nombre)).includes(limpio(buscar.trim()))">
                         <td class="px-4 py-2 font-medium text-gray-900">{{ $datos['persona']->nombre }}</td>
                         <td class="px-4 py-2 text-right whitespace-nowrap">{{ $numero($datos['total_dado']) }}</td>

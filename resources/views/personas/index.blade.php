@@ -258,7 +258,7 @@
             <div class="space-y-4">
                 <div class="bg-brand-50 rounded-lg p-4 border border-brand-200 text-center">
                     <p class="text-sm text-gray-600 mb-1">Período del reporte:</p>
-                    <p class="text-lg font-bold text-brand-700">Enero - {{ $meses[$mesActual] }} {{ $añoActual }}</p>
+                    <p class="text-lg font-bold text-brand-700">{{ app(\App\Services\Reportes\PeriodosPorCorte::class)->de()->periodo()->etiqueta() }}</p>
                     <p class="text-xs text-gray-500 mt-2">Contribuciones acumuladas de todas las personas</p>
                 </div>
 

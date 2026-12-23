@@ -4,6 +4,7 @@ namespace App\Support\Reportes;
 
 use App\Services\Reportes\PeriodoInvalido;
 use App\Services\Reportes\PeriodoReporte;
+use App\Services\Reportes\PeriodosPorCorte;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\MessageBag;
@@ -14,10 +15,11 @@ use Illuminate\Support\MessageBag;
  *
  *   ?periodo=meses&anio=2026&mes_desde=1&mes_hasta=9     de enero a septiembre (anio_hasta opcional)
  *   ?periodo=fechas&desde=2026-03-15&hasta=2026-05-10    fechas exactas
- *   ?periodo=corte&corte=2026-10-13                      del 1 de enero al corte (hoy por defecto)
+ *   ?periodo=corte&corte=2026-10-13                      del inicio del periodo de la iglesia al corte
  *
  * Sin `periodo` se deduce: corte si viene `corte`, fechas si vienen `desde`/`hasta`, meses si no.
- * Los campos que faltan toman el valor por defecto (enero -> mes actual, corte = hoy).
+ * Sin ningun campo, del inicio del periodo de la iglesia (enero si no programa cortes de promesas, ver
+ * PeriodosPorCorte) a hoy. Si falta alguno: enero -> mes actual, corte = hoy.
  *
  * Igual que App\Support\RangoFechas de los dashboards: un valor invalido (inicio despues del fin,
  * mas de 24 meses, fecha mal escrita, corte en el futuro) no rompe la pantalla ni redirige; se usa
@@ -59,15 +61,15 @@ final class EntradaPeriodo
         return new self($periodo, $modo, $errores);
     }
 
-    /** Enero -> mes actual; para corte, hoy; para fechas, del 1 de enero a hoy. */
+    /** Del inicio del periodo de la iglesia (ver PeriodosPorCorte) al mes actual, a hoy o con corte hoy. */
     public static function porDefecto(string $modo = self::MESES): PeriodoReporte
     {
         $hoy = CarbonImmutable::today();
 
         return match ($modo) {
-            self::CORTE => PeriodoReporte::alCorte($hoy),
-            self::FECHAS => PeriodoReporte::deFechas($hoy->startOfYear(), $hoy),
-            default => PeriodoReporte::deMeses($hoy->year, 1, $hoy->month),
+            self::CORTE => PeriodoReporte::alCorte($hoy, self::inicioDelPeriodo($hoy)),
+            self::FECHAS => PeriodoReporte::deFechas(self::inicioDelPeriodo($hoy), $hoy),
+            default => app(PeriodosPorCorte::class)->de($hoy)->periodo(),
         };
     }
 
@@ -78,7 +80,7 @@ final class EntradaPeriodo
      */
     public static function parametros(PeriodoReporte $periodo): array
     {
-        if ($periodo->corte !== null && $periodo->desde->isSameDay($periodo->corte->startOfYear())) {
+        if ($periodo->corte !== null && $periodo->desde->isSameDay(self::inicioDelPeriodo($periodo->corte))) {
             return ['periodo' => self::CORTE, 'corte' => $periodo->corte->toDateString()];
         }
 
@@ -137,8 +139,17 @@ final class EntradaPeriodo
         return $porDefecto;
     }
 
+    private static function inicioDelPeriodo(CarbonImmutable $fecha): CarbonImmutable
+    {
+        return app(PeriodosPorCorte::class)->inicio($fecha);
+    }
+
     private static function meses(array $datos): PeriodoReporte
     {
+        if (! self::lleno($datos, 'anio') && ! self::lleno($datos, 'anio_hasta') && ! self::lleno($datos, 'mes_desde') && ! self::lleno($datos, 'mes_hasta')) {
+            return self::porDefecto(self::MESES);
+        }
+
         $hoy = CarbonImmutable::today();
         $anio = self::entero($datos, 'anio', $hoy->year, 'El año');
         $anioHasta = self::entero($datos, 'anio_hasta', $anio, 'El año final');
@@ -156,7 +167,7 @@ final class EntradaPeriodo
     private static function fechas(array $datos): PeriodoReporte
     {
         $hoy = CarbonImmutable::today();
-        $desde = self::lleno($datos, 'desde') ? self::cadena($datos, 'desde') : $hoy->startOfYear()->toDateString();
+        $desde = self::lleno($datos, 'desde') ? self::cadena($datos, 'desde') : self::inicioDelPeriodo($hoy)->toDateString();
         $hasta = self::lleno($datos, 'hasta') ? self::cadena($datos, 'hasta') : $hoy->toDateString();
 
         return PeriodoReporte::deFechas($desde, $hasta);
@@ -164,13 +175,14 @@ final class EntradaPeriodo
 
     private static function corte(array $datos): PeriodoReporte
     {
-        $periodo = PeriodoReporte::alCorte(self::lleno($datos, 'corte') ? self::cadena($datos, 'corte') : CarbonImmutable::today());
+        // alCorte valida la fecha escrita antes de buscar en que periodo cae.
+        $corte = PeriodoReporte::alCorte(self::lleno($datos, 'corte') ? self::cadena($datos, 'corte') : CarbonImmutable::today())->corte;
 
-        if ($periodo->corte->gt(CarbonImmutable::today())) {
-            throw new PeriodoInvalido('La fecha de corte ('.$periodo->corte->format('d/m/Y').') no puede ser posterior a hoy.');
+        if ($corte->gt(CarbonImmutable::today())) {
+            throw new PeriodoInvalido('La fecha de corte ('.$corte->format('d/m/Y').') no puede ser posterior a hoy.');
         }
 
-        return $periodo;
+        return PeriodoReporte::alCorte($corte, self::inicioDelPeriodo($corte));
     }
 
     private static function entero(array $datos, string $campo, int $porDefecto, string $nombre): int

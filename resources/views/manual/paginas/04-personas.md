@@ -37,8 +37,8 @@ Solo piden el **Nombre completo**; el **Teléfono** y el **Correo** son opcional
 |---|---|---|---|
 | **1. Buscar por nombre, PIN o teléfono** | Filtra la lista. | Administrador | Muestra solo las coincidencias; aparece **Limpiar** para volver a ver todas. |
 | **2. + Nueva Persona** | Abre el formulario de una persona nueva. | Administrador | Al guardar vuelves a la lista con un mensaje. |
-| **3. Reporte PDF** | Abre el **Reporte de Contribuciones** (de enero al mes actual, de todas las personas). | Administrador | Eliges **Ver PDF** o **Descargar**. |
-| **4. Reporte general y por persona** | Abre la pantalla para descargar el reporte de todos o el de una persona. | Administrador | Eliges el año y descargas en Excel o PDF. |
+| **3. Reporte PDF** | Abre el **Reporte de Contribuciones** (desde que empezó el corte, de todas las personas). | Administrador | Eliges **Ver PDF** o **Descargar**. |
+| **4. Reporte general y por persona** | Abre la pantalla para descargar el reporte de todos o el de una persona. | Administrador | Eliges el corte y descargas en Excel o PDF. |
 | **5. Ver (ojo)** | Abre la ficha de la persona. | Administrador | Ves sus datos, promesas y sobres. |
 | **6. Compromisos (portapapeles)** | Abre los compromisos de la persona. | Administrador | Ves, mes por mes, lo esperado y lo dado. |
 | **7. WhatsApp** | Abre WhatsApp con el estado de cuenta de la persona. | Administrador | Ver la página *WhatsApp*. Aparece apagado si la persona no tiene teléfono válido. |
