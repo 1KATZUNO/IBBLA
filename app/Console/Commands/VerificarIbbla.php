@@ -5,8 +5,11 @@ namespace App\Console\Commands;
 use App\Models\Persona;
 use App\Models\Tenant;
 use App\Services\InformePersonaService;
-use App\Services\ReporteGeneralPdf;
-use App\Services\ReporteGeneralService;
+use App\Services\Reportes\EstadoCuentaLoteService;
+use App\Services\Reportes\Exportaciones\ReporteGeneralExcel;
+use App\Services\Reportes\Exportaciones\ReporteGeneralPdf;
+use App\Services\Reportes\FiltroPersonas;
+use App\Services\Reportes\PeriodoReporte;
 use App\Models\AvisoWhatsApp;
 use App\Models\User;
 use App\Services\WhatsApp\WhatsAppService;
@@ -421,12 +424,9 @@ class VerificarIbbla extends Command
         $umbral = max(1.0, (float) $this->option('umbral'));
         $hoy = now();
 
-        $this->medir('Reporte General (PDF)', $umbral, function () use ($hoy) {
-            $reporte = app(ReporteGeneralService::class)->generar($hoy->year, $hoy->month);
-            $pdf = app(ReporteGeneralPdf::class)->render($reporte, $hoy->year, $hoy->month, tenant_pdf_data(), $hoy);
-
-            return $this->tamanoPdf($pdf);
-        });
+        $lote = fn () => app(EstadoCuentaLoteService::class)->generar(PeriodoReporte::deMeses($hoy->year, 1, $hoy->month), FiltroPersonas::todas(), soloConDatos: true);
+        $this->medir('Reporte General (PDF)', $umbral, fn () => $this->tamanoPdf(app(ReporteGeneralPdf::class)->generar($lote())));
+        $this->medir('Reporte General (Excel)', $umbral, fn () => round(strlen(app(ReporteGeneralExcel::class)->generar($lote())->contenido()) / 1024).' KB');
 
         $persona = $this->elegirPersona($iglesia);
         if (! $persona) {
@@ -436,7 +436,7 @@ class VerificarIbbla extends Command
         }
 
         $this->medir("Estado de cuenta de {$persona->nombre} (PDF)", $umbral, function () use ($persona) {
-            return $this->tamanoPdf(app(InformePersonaService::class)->pdf($persona)->output());
+            return $this->tamanoPdf(app(InformePersonaService::class)->pdf($persona));
         });
     }
 

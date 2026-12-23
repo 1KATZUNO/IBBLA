@@ -2,240 +2,185 @@
 
 namespace Tests\Feature;
 
-use App\Models\Culto;
+use App\Models\AuditLog;
 use App\Models\Persona;
-use App\Models\Promesa;
-use App\Models\Sobre;
-use App\Models\SobreDetalle;
-use App\Models\Tenant;
-use App\Models\User;
-use App\Services\ReporteGeneralService;
+use App\Services\Reportes\AuditoriaReportes;
 use Carbon\Carbon;
-use Database\Seeders\AdminUserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\CreaEscenarioReportes;
+use Tests\Concerns\LeeReportes;
 use Tests\TestCase;
 
 /**
- * "Reporte General" de Gestion de Personas (dado vs esperado por mes).
- *
- * Usa MySQL (las migraciones no corren en SQLite):
- *   DB_CONNECTION=mysql DB_DATABASE=ibbla_x_test php vendor/bin/phpunit --filter ReporteGeneralTest
+ * «Reporte general y por persona»: la pantalla, el Excel (General + una hoja por persona), el PDF
+ * general, el PDF con una hoja por persona y las descargas de una sola persona. Hoy simulado:
+ * 20/03/2026; escenario en CreaEscenarioReportes. Que las cifras sean las de las demas salidas lo
+ * vigila ContratoReportesTest.
  */
 class ReporteGeneralTest extends TestCase
 {
+    use CreaEscenarioReportes;
+    use LeeReportes;
     use RefreshDatabase;
-
-    private User $admin;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->seed(AdminUserSeeder::class);
-        $this->admin = User::where('email', 'admin@ibbsc.com')->firstOrFail();
-
-        // Reporte de enero a marzo de 2026. Domingos: enero 4, febrero 4, marzo 5.
-        Carbon::setTestNow(Carbon::create(2026, 3, 20, 10, 0, 0));
+        Carbon::setTestNow('2026-03-20 10:00:00');
+        $this->crearEscenarioReportes();
+        $this->actingAs($this->admin);
     }
 
     protected function tearDown(): void
     {
         Carbon::setTestNow();
+
         parent::tearDown();
     }
 
-    public function test_calcula_dado_y_esperado_por_persona_y_mes(): void
+    public function test_la_pantalla_ofrece_las_descargas_y_lista_a_cada_persona(): void
     {
-        $this->sembrarEscenario();
-        $this->actingAs($this->admin);
+        $this->crearPersona('Sin Nada', '1111-2222');
 
-        $reporte = app(ReporteGeneralService::class)->generar(2026, 3);
-
-        $this->assertSame(['misiones', 'seminario', 'construccion', 'campa', 'prestamo', 'micro'], $reporte['categoriasConPromesa']);
-
-        // Solo activas con algo dado o esperado en categorias con promesa, por nombre. Fuera: Carla
-        // (inactiva), Diego (sin nada), Beto (sin promesa: lo que dio no cuenta para el cumplimiento)
-        // y la persona del otro tenant.
-        $this->assertSame(['Ana Mora', 'Elena Vargas'], array_column($reporte['reporteData'], 'nombre'));
-        [$ana, $elena] = $reporte['reporteData'];
-
-        // Ana: misiones semanal 1.000 (x domingos), construccion mensual 5.000 y campa
-        // mensual (dos promesas: se suman, 2.000 + 3.000). El diezmo no entra al reporte.
-        $this->assertMes($ana['meses'][0], 'Enero', ['misiones' => 1500, 'construccion' => 5000], ['misiones' => 4000, 'construccion' => 5000, 'campa' => 5000]);
-        $this->assertMes($ana['meses'][1], 'Febrero', ['misiones' => 4000], ['misiones' => 4000, 'construccion' => 5000, 'campa' => 5000]);
-        // Marzo esta en curso (hoy 20/03): no se cobra, pero lo dado si cuenta.
-        $this->assertMes($ana['meses'][2], 'Marzo', ['construccion' => 2500.5, 'campa' => 3000], []);
-        $this->assertEquals(['dado' => 16000.5, 'esperado' => 28000, 'diferencia' => -11999.5], $ana['totales']);
-
-        // Elena: promesa quincenal (x2 por mes) y nada dado.
-        $this->assertEquals(['dado' => 0, 'esperado' => 4000, 'diferencia' => -4000], $elena['totales']);
-        $this->assertEquals(2000, $elena['meses'][0]['categorias']['seminario']['esperado']);
-
-        // Totales generales (el sobre anonimo no se atribuye a nadie).
-        $totales = $reporte['totalesGenerales'];
-        $this->assertEquals(16000.5, $totales['total_dado']);
-        $this->assertEquals(32000, $totales['total_esperado']);
-        $this->assertEquals(-15999.5, $totales['total_diferencia']);
-        $this->assertEquals(6500, $totales['meses'][1]['total_dado']);
-        $this->assertEquals(16000, $totales['meses'][1]['total_esperado']);
-        $this->assertEquals(4000, $totales['meses'][2]['total_dado']);
-        $this->assertEquals(5500.5, $totales['meses'][3]['total_dado']);
-        $this->assertEquals(0, $totales['meses'][3]['total_esperado']);
-        $this->assertEquals(0, $totales['meses'][2]['categorias']['seminario']['dado']);
+        $this->get(route('reportes.general'))->assertOk()
+            ->assertSee('Del 1 de enero al 20 de marzo de 2026')
+            ->assertSee('Marzo todavía no termina')
+            ->assertSeeInOrder(['Ana Mora', '₡68,826', 'Le falta ₡10,175', 'Beto Rojas', 'Sin promesa', 'Carla Solano'])
+            ->assertSee(route('reportes.general.excel', ['anio' => 2026]))
+            ->assertSee(route('reportes.general.persona', ['persona' => $this->ana->id, 'formato' => 'pdf', 'anio' => 2026]))
+            ->assertDontSee('Sin Nada')
+            ->assertDontSee('Zoe Ajena')
+            ->assertDontSee('Diego Inactivo');
     }
 
-    public function test_el_endpoint_descarga_el_pdf_con_los_totales(): void
+    public function test_el_enlace_viejo_lleva_a_la_pantalla_nueva(): void
     {
-        $this->sembrarEscenario();
+        $this->get('/personas/reporte-general?accion=ver')->assertRedirect('/reportes/general');
+    }
 
-        $respuesta = $this->actingAs($this->admin)
-            ->get(route('personas.reporte-general', ['accion' => 'descargar']));
+    public function test_el_excel_trae_el_general_y_una_hoja_por_persona_enlazadas(): void
+    {
+        $respuesta = $this->get(route('reportes.general.excel'))->assertOk();
+        $this->assertStringContainsString('reporte-general-2026.xlsx', $respuesta->headers->get('Content-Disposition'));
 
-        $respuesta->assertOk();
-        $respuesta->assertHeader('Content-Type', 'application/pdf');
+        $libro = $this->leerExcel($respuesta->getContent());
+        $this->assertSame(['General', 'Ana Mora', 'Beto Rojas', 'Carla Solano'], $libro->getSheetNames());
+
+        $general = $libro->getSheetByName('General');
+        $this->assertSame('Ana Mora', $general->getCell('A7')->getValue());
+        $this->assertStringContainsString("'Ana Mora'!A1", $general->getCell('A7')->getHyperlink()->getUrl());
+        $this->assertSame('TOTAL', $general->getCell('A10')->getValue());
+
+        $ana = $libro->getSheetByName('Ana Mora')->toArray(null, false, false);
+        $this->assertSame('← Volver al general', $ana[0][0]);
+        $this->assertSame('Del 1 de enero al 20 de marzo de 2026. Montos en colones.', $ana[2][0]);
+        $this->assertSame(['Mes', 'Diezmo', 'Misiones', 'Seminario', 'Construcción', 'CAMPA', 'Total del mes'], array_slice($ana[5], 0, 7));
+        $this->assertEquals(['Enero', 30000, 10000.5, 0, 0, 0, 40000.5], array_slice($ana[6], 0, 7));
+        $this->assertEquals(['Total', 30000, 30200.5, 3625, 2000, 3000, 68825.5], array_slice($ana[9], 0, 7));
+        $this->assertContains('Sus promesas', array_column($ana, 0));
+        $this->assertNotContains('Sus promesas', array_column($libro->getSheetByName('Beto Rojas')->toArray(null, false, false), 0));
+
+        // Ni una celda ni un formato con el simbolo: es lo que otros programas cambian por «?».
+        foreach ($libro->getAllSheets() as $hoja) {
+            $this->assertStringNotContainsString('₡', json_encode($hoja->toArray(), JSON_UNESCAPED_UNICODE));
+        }
+    }
+
+    public function test_los_nombres_que_excel_no_admite_o_se_repiten_tienen_su_hoja(): void
+    {
+        $largo = 'María de los Ángeles Fernández Villalobos';
+        foreach ([$largo, $largo, 'ana mora', 'Pérez/Solís [hija]', 'General'] as $i => $nombre) {
+            $persona = Persona::create(['nombre' => $nombre, 'activo' => true, 'tenant_id' => $this->iglesia->id]);
+            $this->promesa($persona, 'misiones', 1000 + $i, 'mensual');
+        }
+
+        $nombres = $this->leerExcel($this->get(route('reportes.general.excel'))->assertOk()->getContent())->getSheetNames();
+
+        $this->assertCount(9, $nombres);
+        $this->assertCount(9, array_unique(array_map('mb_strtolower', $nombres)));
+        $this->assertLessThanOrEqual(31, max(array_map('mb_strlen', $nombres)));
+        $this->assertContains('Pérez Solís hija', $nombres);
+        $this->assertContains('General (2)', $nombres);
+    }
+
+    public function test_el_pdf_general_es_corto_y_sin_simbolo_de_moneda(): void
+    {
+        $respuesta = $this->get(route('reportes.general.pdf'))->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringContainsString('attachment', $respuesta->headers->get('Content-Disposition'));
-        $this->assertStringContainsString('reporte-general-2026-03.pdf', $respuesta->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('reporte-general-2026.pdf', $respuesta->headers->get('Content-Disposition'));
 
-        $pdf = $respuesta->getContent();
-        $this->assertStringStartsWith('%PDF-', $pdf);
-
-        $texto = $this->textoDelPdf($pdf);
-        $this->assertStringContainsString('Periodo: Enero - Marzo 2026', $texto);
-        $this->assertStringContainsString('TOTAL ANA MORA', $texto);
-        // number_format(x, 0) como la vista anterior: .5 se redondea alejandose de cero.
-        $this->assertStringContainsString('16,001', $texto);       // total dado de Ana (16.000,5)
-        $this->assertStringContainsString('-12,000', $texto);      // su diferencia (-11.999,5)
-        $this->assertStringContainsString('-16,000', $texto);      // diferencia del gran total (-15.999,5)
-        $this->assertStringContainsString('TOTALES GENERALES - TODAS LAS PERSONAS', $texto);
-        $this->assertStringNotContainsString('Carla', $texto);
-        $this->assertStringNotContainsString('BETO', $texto);
-    }
-
-    public function test_ver_muestra_el_pdf_en_linea(): void
-    {
-        $respuesta = $this->actingAs($this->admin)
-            ->get(route('personas.reporte-general', ['accion' => 'ver']));
-
-        // Sin datos tambien genera el PDF (con el aviso de que no hay compromisos).
-        $respuesta->assertOk();
-        $this->assertStringContainsString('inline', $respuesta->headers->get('Content-Disposition'));
-        $this->assertStringContainsString('No hay datos de compromisos', $this->textoDelPdf($respuesta->getContent()));
-    }
-
-    public function test_exige_la_accion(): void
-    {
-        $this->actingAs($this->admin)
-            ->get(route('personas.reporte-general'))
-            ->assertSessionHasErrors('accion');
-    }
-
-    // ------------------------------------------------------------------
-
-    private function sembrarEscenario(): void
-    {
-        $tenantId = $this->admin->tenant_id;
-
-        $domingoEnero = $this->culto($tenantId, '2026-01-11');
-        $domingoFebrero = $this->culto($tenantId, '2026-02-08');
-        $domingoFebrero2 = $this->culto($tenantId, '2026-02-15');
-        $miercolesMarzo = $this->culto($tenantId, '2026-03-04', 'miércoles');
-        $diciembreAnterior = $this->culto($tenantId, '2025-12-28');
-
-        $ana = $this->persona($tenantId, 'Ana Mora');
-        $this->promesa($ana, 'misiones', 1000, 'semanal');
-        $this->promesa($ana, 'construccion', 5000, 'mensual');
-        $this->promesa($ana, 'campa', 2000, 'mensual');
-        $this->promesa($ana, 'campa', 3000, 'mensual');
-        $this->sobre($domingoEnero, $ana, ['misiones' => 1500, 'diezmo' => 10000, 'construccion' => 5000]);
-        $this->sobre($domingoFebrero, $ana, ['misiones' => 4000]);
-        $this->sobre($miercolesMarzo, $ana, ['construccion' => 2500.50, 'campa' => 3000]);
-
-        $beto = $this->persona($tenantId, 'Beto Rojas');
-        $this->sobre($domingoFebrero2, $beto, ['seminario' => 2000]);
-        $this->sobre($diciembreAnterior, $beto, ['misiones' => 9999]);
-
-        $carla = $this->persona($tenantId, 'Carla Inactiva', false);
-        $this->promesa($carla, 'misiones', 5000, 'mensual');
-        $this->sobre($domingoEnero, $carla, ['misiones' => 5000]);
-
-        $this->persona($tenantId, 'Diego Sin Nada');
-
-        $elena = $this->persona($tenantId, 'Elena Vargas');
-        $this->promesa($elena, 'seminario', 1000, 'quincenal');
-
-        // Sobre anonimo
-        $this->sobre($domingoEnero, null, ['misiones' => 7000]);
-
-        // Otra iglesia: no debe aparecer.
-        $otro = Tenant::create(['nombre' => 'Otra Iglesia', 'siglas' => 'OTRA', 'slug' => 'otra', 'activo' => true]);
-        $cultoOtro = $this->culto($otro->id, '2026-01-11');
-        $ajena = $this->persona($otro->id, 'Zoe Ajena');
-        $this->promesa($ajena, 'misiones', 1000, 'mensual');
-        $this->sobre($cultoOtro, $ajena, ['misiones' => 1000]);
-    }
-
-    private function assertMes(array $mes, string $nombre, array $dado, array $esperado): void
-    {
-        $this->assertSame($nombre, $mes['nombre']);
-        foreach ($mes['categorias'] as $cat => $valores) {
-            $this->assertEquals($dado[$cat] ?? 0, $valores['dado'], "$nombre: dado de $cat");
-            $this->assertEquals($esperado[$cat] ?? 0, $valores['esperado'], "$nombre: esperado de $cat");
+        $texto = $this->textoDelPdf($respuesta->getContent());
+        $this->assertSame(1, $this->paginasDelPdf($respuesta->getContent()));
+        foreach (['Ana Mora', '68,826', 'Le falta 10,175', 'Beto Rojas', 'Sin promesa', 'Montos en colones'] as $esperado) {
+            $this->assertStringContainsString($esperado, $texto);
         }
-        $this->assertEquals(array_sum($dado), $mes['total_dado']);
-        $this->assertEquals(array_sum($esperado), $mes['total_esperado']);
-        $this->assertEquals(array_sum($dado) - array_sum($esperado), $mes['diferencia']);
+        $this->assertStringNotContainsString('₡', $texto);
+        $this->assertStringNotContainsString('Diego', $texto);
+        $this->assertStringContainsString('inline', $this->get(route('reportes.general.pdf', ['accion' => 'ver']))->headers->get('Content-Disposition'));
+
+        $detalles = json_decode(AuditLog::where('action', AuditoriaReportes::ACCION)->first()->details, true);
+        $this->assertSame(['reporte-general', 'pdf', 3], [$detalles['reporte'], $detalles['formato'], $detalles['personas']]);
     }
 
-    private function culto(int $tenantId, string $fecha, string $tipo = 'domingo'): Culto
+    public function test_el_pdf_por_persona_trae_una_hoja_para_cada_una(): void
     {
-        return Culto::create(['tenant_id' => $tenantId, 'fecha' => $fecha, 'hora' => '10:00', 'tipo_culto' => $tipo]);
+        $pdf = $this->get(route('reportes.general.pdf-personas'))->assertOk()->getContent();
+
+        $this->assertSame(4, $this->paginasDelPdf($pdf)); // indice + 3 personas
+        $this->assertStringNotContainsString('₡', $this->textoDelPdf($pdf));
     }
 
-    private function persona(int $tenantId, string $nombre, bool $activo = true): Persona
+    public function test_se_descarga_el_de_una_sola_persona_en_pdf_y_en_excel(): void
     {
-        return Persona::create(['tenant_id' => $tenantId, 'nombre' => $nombre, 'activo' => $activo]);
+        $pdf = $this->get(route('reportes.general.persona', [$this->ana, 'pdf']))->assertOk();
+        $this->assertStringContainsString('ana-mora-2026.pdf', $pdf->headers->get('Content-Disposition'));
+        $this->assertSame(1, $this->paginasDelPdf($pdf->getContent()));
+        $this->assertStringContainsString('Le falta', $this->textoDelPdf($pdf->getContent()));
+        $this->assertStringNotContainsString('Carla', $this->textoDelPdf($pdf->getContent()));
+
+        $excel = $this->get(route('reportes.general.persona', [$this->ana, 'excel']))->assertOk();
+        $this->assertStringContainsString('ana-mora-2026.xlsx', $excel->headers->get('Content-Disposition'));
+        $libro = $this->leerExcel($excel->getContent());
+        $this->assertSame(1, $libro->getSheetCount());
+        $this->assertSame('Ana Mora', $libro->getSheet(0)->getCell('A1')->getValue());
+
+        // La de otra iglesia no se puede pedir.
+        $ajena = Persona::withoutGlobalScopes()->where('nombre', 'Zoe Ajena')->firstOrFail();
+        $this->get(route('reportes.general.persona', [$ajena->id, 'pdf']))->assertNotFound();
     }
 
-    private function promesa(Persona $persona, string $categoria, float $monto, string $frecuencia): void
+    public function test_las_personas_inactivas_solo_entran_si_se_piden(): void
     {
-        Promesa::create(['persona_id' => $persona->id, 'categoria' => $categoria, 'monto' => $monto, 'frecuencia' => $frecuencia]);
+        $inactiva = Persona::where('nombre', 'Diego Inactivo')->firstOrFail();
+        $this->crearSobre($this->crearCulto('2026-02-22'), $inactiva, ['misiones' => 4000]);
+
+        $this->get(route('reportes.general'))->assertSee('Hay 1 persona inactiva que dio en estas fechas')->assertDontSee('Diego Inactivo');
+        $this->get(route('reportes.general', ['inactivas' => 1]))->assertSee('Diego Inactivo')->assertDontSee('Hay 1 persona inactiva');
+        $this->assertContains('Diego Inactivo', $this->leerExcel($this->get(route('reportes.general.excel', ['inactivas' => 1]))->getContent())->getSheetNames());
     }
 
-    private function sobre(Culto $culto, ?Persona $persona, array $detalles): void
+    public function test_en_enero_se_puede_bajar_el_ano_anterior_completo(): void
     {
-        $sobre = Sobre::create([
-            'culto_id' => $culto->id,
-            'persona_id' => $persona?->id,
-            'metodo_pago' => 'efectivo',
-            'total_declarado' => array_sum($detalles),
-        ]);
-        foreach ($detalles as $categoria => $monto) {
-            SobreDetalle::create(['sobre_id' => $sobre->id, 'categoria' => $categoria, 'monto' => $monto]);
-        }
+        Carbon::setTestNow('2027-01-05 10:00:00');
+
+        $this->get(route('reportes.general', ['anio' => 2026]))->assertOk()
+            ->assertSee('Del 1 de enero al 31 de diciembre de 2026')
+            ->assertDontSee('todavía no termina')
+            // 68.825,50 + 15.000 + 48.000,75 + 99.999 de noviembre
+            ->assertSee('₡231,825');
+        $this->assertStringContainsString('reporte-general-2026.pdf', $this->get(route('reportes.general.pdf', ['anio' => 2026]))->headers->get('Content-Disposition'));
+        // Un año que no se ofrece cae en el actual.
+        $this->get(route('reportes.general', ['anio' => 1990]))->assertOk()->assertSee('de 2027');
     }
 
-    /**
-     * Texto visible del PDF: descomprime los streams y decodifica los TJ
-     * (CPDF escribe el texto en UTF-16BE con ( ) \ escapados).
-     */
-    private function textoDelPdf(string $pdf): string
+    public function test_sin_datos_lo_dice(): void
     {
-        preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $pdf, $streams);
-        $texto = '';
-        foreach ($streams[1] as $stream) {
-            $contenido = @gzuncompress($stream);
-            if ($contenido === false || ! str_contains($contenido, 'TJ')) {
-                continue;
-            }
-            preg_match_all('/\[\((.*?)(?<!\\\\)\)\] TJ/s', $contenido, $partes);
-            foreach ($partes[1] as $parte) {
-                $crudo = preg_replace_callback('/\\\\([nrtbf()\\\\])/', function ($m) {
-                    return ['n' => "\n", 'r' => "\r", 't' => "\t", 'b' => "\x08", 'f' => "\f"][$m[1]] ?? $m[1];
-                }, $parte);
-                $texto .= mb_convert_encoding($crudo, 'UTF-8', 'UTF-16BE')."\n";
-            }
-        }
+        Carbon::setTestNow('2024-05-05 10:00:00');
+        \App\Models\Promesa::query()->delete();
 
-        return $texto;
+        $this->get(route('reportes.general'))->assertOk()->assertSee('No hay aportes ni promesas en 2024');
+        $this->get(route('reportes.general.pdf'))->assertOk();
+        $this->get(route('reportes.general.excel'))->assertOk();
     }
 }

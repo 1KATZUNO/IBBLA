@@ -33,9 +33,10 @@ class InformePublicoController extends Controller
         // resuelva, así que se fija la de la persona (así el PDF lleva su nombre, logo y categorías).
         app()->instance('current_tenant', $iglesia);
 
-        return $informe->pdf($persona)
-            ->stream($informe->nombreArchivo($persona))
-            ->header('Cache-Control', 'private, no-store, max-age=0')
-            ->header('X-Robots-Tag', 'noindex, nofollow');
+        $respuesta = $informe->respuesta($persona);
+        $respuesta->headers->set('Cache-Control', 'private, no-store, max-age=0');
+        $respuesta->headers->set('X-Robots-Tag', 'noindex, nofollow');
+
+        return $respuesta;
     }
 }

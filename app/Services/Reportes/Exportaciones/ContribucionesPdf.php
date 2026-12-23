@@ -23,7 +23,7 @@ class ContribucionesPdf
     {
         $categorias = $resultado->categorias;
         $periodo = $resultado->periodo;
-        $doc = new DocumentoPdf('Reporte de Contribuciones', 'Acumulado: '.$periodo->etiqueta(), orientacion: 'landscape');
+        $doc = new DocumentoPdf('Reporte de Contribuciones', 'Acumulado: '.$periodo->etiqueta(), ['Montos en colones'], orientacion: 'landscape');
         $doc->encabezado('Reporte de Contribuciones');
 
         $filas = [];
@@ -38,21 +38,21 @@ class ContribucionesPdf
             $totalPersona = 0;
             foreach (array_keys($categorias) as $slug) {
                 $centimos = $cuenta->dadoCentimos(null, [$slug]);
-                $fila[] = Dinero::formato(Dinero::colones($centimos), 2);
+                $fila[] = Dinero::numero(Dinero::colones($centimos));
                 $totales[$slug] += $centimos;
                 $totalPersona += $centimos;
             }
             if ($totalPersona <= 0) {
                 continue;
             }
-            $fila[] = ['texto' => Dinero::formato(Dinero::colones($totalPersona), 2), 'negrita' => true];
+            $fila[] = ['texto' => Dinero::numero(Dinero::colones($totalPersona)), 'negrita' => true];
             $filas[] = $fila;
             $totalGeneral += $totalPersona;
         }
 
         $doc->tarjetas([
             ['etiqueta' => 'Personas que aportaron', 'valor' => (string) count($filas)],
-            ['etiqueta' => 'Total recaudado', 'valor' => Dinero::formato(Dinero::colones($totalGeneral), 2), 'color' => DocumentoPdf::VERDE],
+            ['etiqueta' => 'Total recaudado', 'valor' => Dinero::numero(Dinero::colones($totalGeneral)), 'color' => DocumentoPdf::VERDE],
         ]);
 
         if ($filas === []) {
@@ -69,9 +69,9 @@ class ContribucionesPdf
 
         $total = ['TOTALES'];
         foreach ($totales as $centimos) {
-            $total[] = Dinero::formato(Dinero::colones($centimos), 2);
+            $total[] = Dinero::numero(Dinero::colones($centimos));
         }
-        $total[] = Dinero::formato(Dinero::colones($totalGeneral), 2);
+        $total[] = Dinero::numero(Dinero::colones($totalGeneral));
 
         $doc->tabla($columnas, $filas, $total, tam: 7.0);
         $doc->nota('Lo dado en cada categoría del '.$periodo->desde->format('d/m/Y').' al '.$periodo->hasta->format('d/m/Y').'; los sobres en dólares, convertidos a colones con el tipo de cambio del sobre o del día del culto.');

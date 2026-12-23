@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Estados de cuenta de un grupo de personas (HU-R5): pantalla para elegir periodo y personas, un PDF
- * con portada, indice y una seccion por persona, un ZIP con un PDF por persona y un Excel.
+ * con indice y una hoja por persona, un ZIP con un PDF por persona y un Excel.
  *
  *   GET /reportes/estados-de-cuenta?periodo=meses&anio=2026&mes_desde=1&mes_hasta=9&grupo=con_promesa
  *   GET /reportes/estados-de-cuenta/pdf?...&accion=ver|descargar

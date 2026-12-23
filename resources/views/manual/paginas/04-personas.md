@@ -38,7 +38,7 @@ Solo piden el **Nombre completo**; el **Teléfono** y el **Correo** son opcional
 | **1. Buscar por nombre, PIN o teléfono** | Filtra la lista. | Administrador | Muestra solo las coincidencias; aparece **Limpiar** para volver a ver todas. |
 | **2. + Nueva Persona** | Abre el formulario de una persona nueva. | Administrador | Al guardar vuelves a la lista con un mensaje. |
 | **3. Reporte PDF** | Abre el **Reporte de Contribuciones** (de enero al mes actual, de todas las personas). | Administrador | Eliges **Ver PDF** o **Descargar**. |
-| **4. Reporte General** | Genera el reporte «dado contra esperado» de todos los activos. | Administrador | Se abre el PDF en otra pestaña. |
+| **4. Reporte general y por persona** | Abre la pantalla para descargar el reporte de todos o el de una persona. | Administrador | Eliges el año y descargas en Excel o PDF. |
 | **5. Ver (ojo)** | Abre la ficha de la persona. | Administrador | Ves sus datos, promesas y sobres. |
 | **6. Compromisos (portapapeles)** | Abre los compromisos de la persona. | Administrador | Ves, mes por mes, lo esperado y lo dado. |
 | **7. WhatsApp** | Abre WhatsApp con el estado de cuenta de la persona. | Administrador | Ver la página *WhatsApp*. Aparece apagado si la persona no tiene teléfono válido. |
@@ -111,7 +111,7 @@ El formulario tiene tres secciones y el botón **Guardar** siempre a la vista.
 
 ![Formulario de una persona](img:personas-formulario.jpg "Datos personales (1), clases y ministerios (2), promesas (3) y Guardar (4)")
 
-1. **Datos personales.** El **Nombre completo** es obligatorio. El **PIN** es un identificador único para encontrar a la persona rápido en el recuento (puede quedar vacío). Marca **Activo** si la persona sigue asistiendo: las personas inactivas no aparecen en *Cumpleañeros* ni en el *Reporte General*.
+1. **Datos personales.** El **Nombre completo** es obligatorio. El **PIN** es un identificador único para encontrar a la persona rápido en el recuento (puede quedar vacío). Marca **Activo** si la persona sigue asistiendo: las personas inactivas no aparecen en *Cumpleañeros*; en el *Reporte general y por persona* salen solo si marcas la casilla para incluirlas.
 2. **Acceso como miembro.** Si escribes un **Correo**, aparece la casilla **Contraseña** (mínimo 8 caracteres): con ese correo la persona podrá entrar al sistema como **Miembro** y ver su progreso en *Mi perfil*. El usuario queda ya ligado a esta persona y con el rol Miembro, igual que si lo crearas en *Usuarios y roles*.
 3. **Clases y ministerios.** Con **Agregar clase** asignas hasta cuatro clases; marca **Maestro(a)** si da clase. Si no se asigna clase, la persona pertenece a **Capilla**. Con **Agregar ministerio** la asignas a uno o varios ministerios (marca **Líder** si lo dirige).
 4. **Promesas de ofrenda.** Una fila por categoría: monto, moneda y frecuencia. Ver *Promesas*.

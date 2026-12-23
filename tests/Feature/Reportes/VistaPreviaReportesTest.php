@@ -131,7 +131,8 @@ class VistaPreviaReportesTest extends TestCase
             $this->assertSame(Dinero::formato((float) $hoja->getCell('E'.$fila)->getValue(), 0, true), $diferencia, $persona->nombre.': diferencia');
             $this->assertSame($hoja->getCell('F'.$fila)->getValue(), $estado, $persona->nombre.': estado');
             foreach ([$correspondia, $dado, $diferencia, $ultimo] as $valor) {
-                $this->assertStringContainsString($valor, $pdf, $persona->nombre.": $valor en el PDF");
+                // El PDF lleva los mismos montos sin el simbolo («Montos en colones»).
+                $this->assertStringContainsString(str_replace('₡', '', $valor), $pdf, $persona->nombre.": $valor en el PDF");
             }
         }
 
