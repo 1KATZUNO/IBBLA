@@ -46,12 +46,12 @@
                 </svg>
                 Reporte PDF
             </button>
-            <button type="button" onclick="mostrarModalReporteGeneral()" class="btn-secondary">
+            <a href="{{ route('reportes.general') }}" class="btn-secondary">
                 <svg class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"></path>
                 </svg>
-                Reporte General
-            </button>
+                Reporte general y por persona
+            </a>
             <a href="{{ route('personas.tarjetas.index') }}" class="btn-secondary">
                 <svg class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
                 Tarjetas con QR
@@ -279,70 +279,6 @@
                         </button>
                     </div>
                 </form>
-
-                <div class="bg-gray-50 border border-gray-200 rounded-lg p-3">
-                    <p class="text-xs text-gray-600 text-center">
-                        Incluye: Diezmo, Misiones, Seminario, Campamento, Construcción y Micro
-                    </p>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Modal: Reporte General -->
-<div id="modalReporteGeneral" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-    <div class="relative top-20 mx-auto p-6 border w-full max-w-md shadow-lg rounded-lg bg-white">
-        <div class="mt-3">
-            <div class="flex items-center justify-between mb-6">
-                <h3 class="text-xl font-bold text-brand-900 flex items-center gap-2">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"></path>
-                    </svg>
-                    Reporte General
-                </h3>
-                <button type="button" onclick="cerrarModalReporteGeneral()" class="btn-icon" aria-label="Cerrar">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                    </svg>
-                </button>
-            </div>
-
-            <div class="space-y-4">
-                <div class="bg-brand-50 rounded-lg p-4 border border-brand-200 text-center">
-                    <p class="text-sm text-gray-600 mb-1">Periodo del reporte:</p>
-                    <p class="text-lg font-bold text-brand-700">Enero - {{ $meses[$mesActual] }} {{ $añoActual }}</p>
-                    <p class="text-xs text-gray-500 mt-2">Dado vs Esperado por mes y categoria</p>
-                </div>
-
-                <div class="bg-gray-50 border border-gray-200 rounded-lg p-3">
-                    <p class="text-xs text-gray-600 mb-2"><strong>Incluye:</strong></p>
-                    <ul class="text-xs text-gray-600 space-y-1">
-                        <li>• Todas las personas con promesas o contribuciones</li>
-                        <li>• Categorías: Misiones, Seminario, Campa, Construcción, Micro</li>
-                        <li>• Filas verdes (Dado) y azules (Esperado) por mes</li>
-                        <li>• Totales y diferencia por persona</li>
-                        <li>• Totales generales al final</li>
-                    </ul>
-                </div>
-
-                <form action="{{ route('personas.reporte-general') }}" method="GET" target="_blank">
-                    <div class="flex gap-3">
-                        <button type="submit" name="accion" value="ver" class="flex-1 px-4 py-3 bg-brand-600 text-white rounded-md hover:bg-brand-700 transition-colors flex items-center justify-center gap-2">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-                            </svg>
-                            Ver PDF
-                        </button>
-                        <button type="submit" name="accion" value="descargar" class="flex-1 px-4 py-3 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors flex items-center justify-center gap-2">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-                            </svg>
-                            Descargar
-                        </button>
-                    </div>
-                </form>
             </div>
         </div>
     </div>
@@ -465,14 +401,6 @@ function cerrarModalReporte() {
     document.getElementById('modalReporte').classList.add('hidden');
 }
 
-function mostrarModalReporteGeneral() {
-    document.getElementById('modalReporteGeneral').classList.remove('hidden');
-}
-
-function cerrarModalReporteGeneral() {
-    document.getElementById('modalReporteGeneral').classList.add('hidden');
-}
-
 // Cerrar modal al hacer clic fuera
 document.getElementById('modalReporte')?.addEventListener('click', function(e) {
     if (e.target === this) {
@@ -483,12 +411,6 @@ document.getElementById('modalReporte')?.addEventListener('click', function(e) {
 document.getElementById('modalEliminar')?.addEventListener('click', function(e) {
     if (e.target === this) {
         cerrarModalEliminar();
-    }
-});
-
-document.getElementById('modalReporteGeneral')?.addEventListener('click', function(e) {
-    if (e.target === this) {
-        cerrarModalReporteGeneral();
     }
 });
 </script>

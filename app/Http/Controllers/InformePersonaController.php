@@ -20,9 +20,6 @@ class InformePersonaController extends Controller
     {
         $validated = $request->validate(['accion' => 'nullable|in:ver,descargar']);
 
-        $pdf = $informe->pdf($persona);
-        $nombre = $informe->nombreArchivo($persona);
-
-        return ($validated['accion'] ?? 'ver') === 'descargar' ? $pdf->download($nombre) : $pdf->stream($nombre);
+        return $informe->respuesta($persona, ($validated['accion'] ?? 'ver') === 'descargar');
     }
 }

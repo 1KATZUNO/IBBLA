@@ -37,6 +37,60 @@ final class LoteEstadosCuenta
     }
 
     /**
+     * Los totales del grupo, sumados en centimos: lo dado, lo dado por categoria (en el orden de la
+     * iglesia, solo las que tuvieron aportes o promesas) y, de quienes tienen promesa, lo prometido a
+     * la fecha y lo dado para ellas.
+     *
+     * @return array{total_dado: float, prometido: float, dado_promesas: float, diferencia: float, al_dia: int, pendientes: int, sin_promesa: int, categorias: array<string, array{nombre: string, dado: float}>}
+     */
+    public function resumen(): array
+    {
+        $suma = ['total_dado' => 0, 'prometido' => 0, 'dado_promesas' => 0, 'diferencia' => 0];
+        $cuantos = ['al_dia' => 0, 'pendientes' => 0, 'sin_promesa' => 0];
+        $nombres = [];
+        $porCategoria = [];
+
+        foreach ($this->estados as $datos) {
+            $suma['total_dado'] += Dinero::centimos($datos['total_dado']);
+            $nombres += $datos['categorias'];
+            foreach ($datos['totales_categoria'] as $slug => $monto) {
+                $porCategoria[$slug] = ($porCategoria[$slug] ?? 0) + Dinero::centimos($monto);
+            }
+            if (! $datos['tiene_compromisos']) {
+                $cuantos['sin_promesa']++;
+
+                continue;
+            }
+            $suma['prometido'] += Dinero::centimos($datos['total_esperado']);
+            $suma['dado_promesas'] += Dinero::centimos($datos['dado_en_compromisos']);
+            $suma['diferencia'] += Dinero::centimos($datos['diferencia']);
+            $cuantos[$datos['al_dia'] ? 'al_dia' : 'pendientes']++;
+        }
+
+        $categorias = [];
+        foreach (array_intersect_key($this->resultado->categorias, $nombres) + $nombres as $slug => $nombre) {
+            $categorias[$slug] = ['nombre' => $nombre, 'dado' => Dinero::colones($porCategoria[$slug] ?? 0)];
+        }
+
+        return array_map(fn (int $c) => Dinero::colones($c), $suma) + $cuantos + ['categorias' => $categorias];
+    }
+
+    /** Lo que hay que saber para leer el reporte general, en frases cortas. */
+    public function notaSencilla(): string
+    {
+        $cobrados = $this->periodo->textoMesesCobrables();
+        $enCurso = $this->periodo->mesEnCurso();
+
+        return trim(implode(' ', array_filter([
+            $cobrados === ''
+                ? '«Prometió a la fecha» todavía es cero porque no ha terminado ningún mes.'
+                : '«Prometió a la fecha» suma los meses que ya terminaron ('.$cobrados.').',
+            $enCurso ? $enCurso->nombre.' no ha terminado, así que todavía no se cuenta.' : null,
+            'Se suman los sobres con nombre; los sobres sin nombre y el dinero suelto no se le pueden contar a nadie y están en el Reporte de ingresos.',
+        ])));
+    }
+
+    /**
      * Explicacion de lo esperado segun los meses que se cobran en el periodo, para la nota de cada
      * estado de cuenta.
      */

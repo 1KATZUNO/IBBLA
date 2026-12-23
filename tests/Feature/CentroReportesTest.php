@@ -40,7 +40,7 @@ class CentroReportesTest extends TestCase
         foreach (['reportes.cumplimiento', 'reportes.estados-cuenta', 'reportes.cultos', 'reportes.ingresos'] as $ruta) {
             $r->assertSee('href="'.route($ruta).'"', false);
         }
-        $r->assertSee(route('personas.reporte-general', ['accion' => 'ver']), false)
+        $r->assertSee(route('reportes.general'), false)
             ->assertSee(route('personas.reporte-pdf', ['accion' => 'ver']), false)
             ->assertSee(route('ingresos-asistencia.promesas'), false)
             // Decision 5 de 04-DECISIONES: la asistencia es para admin, tesorero y asistente
@@ -66,7 +66,7 @@ class CentroReportesTest extends TestCase
         foreach (['reportes.cumplimiento', 'reportes.estados-cuenta', 'reportes.cultos', 'reportes.ingresos', 'ingresos-asistencia.promesas', 'ingresos-asistencia.asistencia', 'ingresos-asistencia.asistencia-clases'] as $ruta) {
             $r->assertSee(route($ruta), false);
         }
-        $r->assertSee('Reporte General');
+        $r->assertSee('Reporte general y por persona');
     }
 
     public function test_el_asistente_no_ve_los_reportes_financieros(): void
@@ -79,7 +79,7 @@ class CentroReportesTest extends TestCase
             foreach (['reportes.cumplimiento', 'reportes.estados-cuenta', 'reportes.cultos', 'reportes.ingresos'] as $ruta) {
                 $r->assertDontSee(route($ruta), false);
             }
-            $r->assertDontSee(route('personas.reporte-general', ['accion' => 'ver']), false);
+            $r->assertDontSee(route('reportes.general'), false);
         } else {
             $r->assertForbidden();
         }

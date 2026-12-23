@@ -138,11 +138,16 @@ class DocumentoPdf
     // Paginas
     // ------------------------------------------------------------------
 
-    /** Pagina nueva con el encabezado corrido (iglesia, titulo y periodo) arriba. */
-    public function saltoDePagina(): static
+    /**
+     * Pagina nueva con el encabezado corrido (iglesia, titulo y periodo) arriba. Sin el, cuando la
+     * pagina lleva el encabezado completo (cada persona de un lote en su propia hoja).
+     */
+    public function saltoDePagina(bool $conEncabezadoCorrido = true): static
     {
         $this->lienzo->nuevaPagina();
-        $this->encabezadoCorrido();
+        if ($conEncabezadoCorrido) {
+            $this->encabezadoCorrido();
+        }
         $this->y = self::MARGEN_ARRIBA;
 
         return $this;
@@ -200,7 +205,7 @@ class DocumentoPdf
     {
         $x = $this->x0();
         $logo = 34.0;
-        $this->lienzo->imagenBase64($this->iglesia['tenantLogoBase64'] ?? '', $x, $this->y, $logo, $logo);
+        $this->lienzo->imagenBase64Repetida($this->iglesia['tenantLogoBase64'] ?? '', $x, $this->y, $logo, $logo);
         $xTexto = $x + $logo + 10;
         $anchoTexto = $this->x1() - $xTexto;
 

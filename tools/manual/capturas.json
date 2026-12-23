@@ -302,8 +302,8 @@
         },
         {
           "n": 4,
-          "texto": "Reporte General",
-          "en": "main button"
+          "texto": "Reporte general y por persona",
+          "en": "main a"
         },
         {
           "n": 5,
@@ -522,6 +522,27 @@
       "archivo": "reportes-indice.jpg",
       "rol": "admin",
       "ruta": "/ingresos-asistencia"
+    },
+    {
+      "archivo": "reportes-general.jpg",
+      "rol": "tesorero",
+      "ruta": "/reportes/general",
+      "alto": 1000,
+      "marcas": [
+        {
+          "n": 1,
+          "selector": "#anio"
+        },
+        {
+          "n": 2,
+          "texto": "Descargar Excel",
+          "en": "main a"
+        },
+        {
+          "n": 3,
+          "selector": "main tbody tr a"
+        }
+      ]
     },
     {
       "archivo": "reportes-cultos.jpg",

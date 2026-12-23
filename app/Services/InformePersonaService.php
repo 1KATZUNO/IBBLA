@@ -6,15 +6,16 @@ use App\Models\Persona;
 use App\Services\Reportes\CuentaPersona;
 use App\Services\Reportes\Dinero;
 use App\Services\Reportes\EstadoCuenta;
+use App\Services\Reportes\Exportaciones\HojaPersonaPdf;
 use App\Services\Reportes\MotorReportes;
 use App\Services\Reportes\PeriodoReporte;
 use App\Services\Reportes\ResultadoMotor;
-use Barryvdh\DomPDF\Facade\Pdf;
-use Barryvdh\DomPDF\PDF as DompdfPdf;
 use DateTimeInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\HeaderUtils;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Informe individual de una persona (estado de cuenta: contribuciones y compromisos del año en
@@ -56,15 +57,22 @@ class InformePersonaService
         return 'informe-'.(Str::slug($persona->nombre) ?: 'persona').'-'.$anio.'.pdf';
     }
 
-    public function pdf(Persona $persona, ?DateTimeInterface $hasta = null): DompdfPdf
+    /** El PDF (contenido binario): la hoja de una pagina de HojaPersonaPdf. */
+    public function pdf(Persona $persona, ?DateTimeInterface $hasta = null): string
     {
-        $datos = $this->datos($persona, $hasta);
+        return app(HojaPersonaPdf::class)->generar($this->datos($persona, $hasta));
+    }
 
-        $pdf = Pdf::loadView('pdfs.informe-persona', $datos);
-        // Muchas categorías no caben en vertical; lo normal (pocas) se lee mejor en el celular así.
-        $pdf->setPaper('letter', count($datos['categorias']) > 6 ? 'landscape' : 'portrait');
+    /** La respuesta HTTP con el PDF: en el navegador o, con $descargar, como archivo adjunto. */
+    public function respuesta(Persona $persona, bool $descargar = false): Response
+    {
+        $contenido = $this->pdf($persona);
 
-        return $pdf;
+        return response($contenido, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => HeaderUtils::makeDisposition($descargar ? 'attachment' : 'inline', $this->nombreArchivo($persona)),
+            'Content-Length' => strlen($contenido),
+        ]);
     }
 
     /** El periodo del informe: de enero al mes de $hasta (hoy por defecto); el motor lo recorta a hoy (corte). */
@@ -184,6 +192,7 @@ class InformePersonaService
             'anio' => $periodo->hasta->year,
             'mes_actual' => $mesActual,
             'periodo' => $periodo->etiqueta(),
+            'periodo_texto' => $periodo->textoFechas(),
             'categorias' => $categorias,
             'meses' => $meses,
             'totales_categoria' => array_map(fn (int $c) => Dinero::colones($c), $totalesCategoria),

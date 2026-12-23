@@ -29,6 +29,7 @@ class CumplimientoPdf
     {
         $corte = $reporte->corteTexto();
         $filtros = $reporte->filtro->grupo === FiltroPersonas::TODAS ? [] : [$reporte->filtro->descripcion()];
+        $filtros[] = 'Montos en colones';
         $doc = new DocumentoPdf('Cumplimiento de promesas', 'Corte al '.$corte, $filtros, generadoEn: $reporte->generadoEn);
 
         $doc->encabezado('Cumplimiento de promesas - corte al '.$corte);
@@ -39,9 +40,9 @@ class CumplimientoPdf
             ['etiqueta' => 'Con promesa', 'valor' => (string) $resumen['con_promesa']],
             ['etiqueta' => 'Al día', 'valor' => (string) $resumen['al_dia'], 'color' => DocumentoPdf::VERDE],
             ['etiqueta' => 'Pendientes', 'valor' => (string) $resumen['pendientes'], 'color' => DocumentoPdf::ROJO],
-            ['etiqueta' => 'Correspondía ('.$reporte->periodo->abreviaturaMesesCobrables().')', 'valor' => Dinero::formato($resumen['le_correspondia'])],
-            ['etiqueta' => 'Dado al corte', 'valor' => Dinero::formato($resumen['ha_dado'])],
-            ['etiqueta' => 'Faltante de pendientes', 'valor' => Dinero::formato($resumen['faltante'])],
+            ['etiqueta' => 'Correspondía ('.$reporte->periodo->abreviaturaMesesCobrables().')', 'valor' => Dinero::numero($resumen['le_correspondia'])],
+            ['etiqueta' => 'Dado al corte', 'valor' => Dinero::numero($resumen['ha_dado'])],
+            ['etiqueta' => 'Faltante de pendientes', 'valor' => Dinero::numero($resumen['faltante'])],
         ], [2.6, 2.2, 2.4, 3.6, 3.2, 3.6]);
 
         if ($reporte->filas === []) {
@@ -55,7 +56,7 @@ class CumplimientoPdf
         if ($sinPromesa !== []) {
             $doc->tituloSeccion('Aportan sin promesa registrada ('.count($sinPromesa).')', DocumentoPdf::AZUL_OSCURO, 20);
             $doc->parrafo(implode(', ', array_map(
-                fn (FilaCumplimiento $f) => $f->nombre.' ('.Dinero::formato($f->haDado()).')',
+                fn (FilaCumplimiento $f) => $f->nombre.' ('.Dinero::numero($f->haDado()).')',
                 $sinPromesa,
             )));
         }
@@ -81,16 +82,16 @@ class CumplimientoPdf
             $cuerpo[] = [
                 (string) ($i + 1),
                 $fila->nombre,
-                Dinero::formato($fila->leCorresponde()),
-                Dinero::formato($fila->haDado()),
-                Dinero::formato($fila->diferencia(), conSigno: true),
+                Dinero::numero($fila->leCorresponde()),
+                Dinero::numero($fila->haDado()),
+                Dinero::numero($fila->diferencia(), conSigno: true),
                 $fila->ultimoAporteTexto(),
                 $fila->observacion,
             ];
         }
 
         [$correspondia, $dado, $diferencia] = ReporteCumplimiento::totales($filas);
-        $doc->tabla(self::COLUMNAS, $cuerpo, ['', 'Total', Dinero::formato($correspondia), Dinero::formato($dado), Dinero::formato($diferencia, conSigno: true), '', ''], $color);
+        $doc->tabla(self::COLUMNAS, $cuerpo, ['', 'Total', Dinero::numero($correspondia), Dinero::numero($dado), Dinero::numero($diferencia, conSigno: true), '', ''], $color);
     }
 
     public static function nombreArchivo(ReporteCumplimiento $reporte): string

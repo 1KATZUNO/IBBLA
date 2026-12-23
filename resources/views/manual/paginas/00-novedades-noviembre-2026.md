@@ -53,7 +53,7 @@ Un culto cerrado queda en **solo lectura** para el Tesorero. Si hay que corregir
 | **Estados de cuenta en lote:** de muchas personas a la vez (un PDF con índice, un ZIP con un PDF por persona, o Excel), eligiendo todas, solo las que tienen promesa, un ministerio o personas escogidas. | Tarjeta **Estados de cuenta en lote**. | Tesorero, Administrador |
 | **Asistencia por clase con promedio**, en pantalla, PDF, CSV y Excel. | Tarjeta **Asistencia por clase**. | Asistente, Administrador |
 | **Promesas con meses completos en el Dashboard y en el Reporte de promesas**, con el **mes en curso aparte** («todavía no se cobra»). | **Dashboard de promesas** y **Promesas**. | Tesorero, Administrador |
-| **Los mismos números en todas partes:** el esperado cuenta solo **meses completos** (el mes en curso no se cobra todavía, pero lo que ya dieron en él sí cuenta). Estado de cuenta, compromisos, Reporte General, cumplimiento y el Excel de promesas dicen lo mismo. | Todos los reportes de promesas. | Tesorero, Administrador |
+| **Los mismos números en todas partes:** el esperado cuenta solo **meses completos** (el mes en curso no se cobra todavía, pero lo que ya dieron en él sí cuenta). Estado de cuenta, compromisos, reporte general, cumplimiento y el Excel de promesas dicen lo mismo. | Todos los reportes de promesas. | Tesorero, Administrador |
 
 Detalle en *Reportes* y *Promesas*. Los botones **?** de Cumplimiento y de Estados de cuenta abren directo su sección.
 

@@ -4,8 +4,8 @@ orden: 70
 icono: reporte
 resumen: Sacar reportes de cultos, ingresos, asistencia (por culto y por clase), cumplimiento de promesas y estados de cuenta, en pantalla, PDF o Excel.
 roles: admin, tesorero, asistente
-rutas: ingresos-asistencia.*, reportes.*, reportes.cumplimiento*#cumplimiento-de-promesas-con-corte, reportes.estados-cuenta*#estados-de-cuenta-en-lote, reportes.cultos*#reporte-de-cultos, reportes.ingresos*#reporte-de-ingresos, ingresos-asistencia.ingresos#reporte-de-ingresos, ingresos-asistencia.asistencia#reporte-de-asistencia, ingresos-asistencia.asistencia-clases*#asistencia-por-clase-con-promedio
-palabras: cumplimiento de promesas, al día, corte, estados de cuenta en lote, lote, zip, reportes, informes, reporte de cultos, reporte de ingresos, ingresos, comparativo, periodo anterior, asistencia por clase, promedio, estado de cuenta, pdf, excel, csv, transferencias, descargar, rango de fechas, reporte general, dado contra esperado, selector de personas, vista previa, último aporte
+rutas: ingresos-asistencia.*, reportes.*, reportes.general*#reporte-general-y-por-persona, reportes.cumplimiento*#cumplimiento-de-promesas-con-corte, reportes.estados-cuenta*#estados-de-cuenta-en-lote, reportes.cultos*#reporte-de-cultos, reportes.ingresos*#reporte-de-ingresos, ingresos-asistencia.ingresos#reporte-de-ingresos, ingresos-asistencia.asistencia#reporte-de-asistencia, ingresos-asistencia.asistencia-clases*#asistencia-por-clase-con-promedio
+palabras: reporte general y por persona, individual, cada persona, transparencia, informe anual, cierre de año, cumplimiento de promesas, al día, corte, estados de cuenta en lote, lote, zip, reportes, informes, reporte de cultos, reporte de ingresos, ingresos, comparativo, periodo anterior, asistencia por clase, promedio, estado de cuenta, pdf, excel, csv, transferencias, descargar, rango de fechas, reporte general, dado contra esperado, selector de personas, vista previa, último aporte
 ---
 
 ## Para qué sirve
@@ -17,7 +17,7 @@ Los **reportes** convierten lo registrado (sobres, asistencia, promesas) en cuad
 | Reporte | Quién |
 |---|---|
 | **Reporte de cultos** y **Reporte de ingresos** | Administrador, Tesorero |
-| **Promesas**, **Cumplimiento de promesas**, **Estados de cuenta en lote**, **Reporte de contribuciones**, **Reporte General** y **Estado de cuenta** de una persona | Administrador, Tesorero |
+| **Promesas**, **Cumplimiento de promesas**, **Estados de cuenta en lote**, **Reporte de contribuciones**, **Reporte general y por persona** y **Estado de cuenta** de una persona | Administrador, Tesorero |
 | **Asistencia por culto** y **Asistencia por clase** | Administrador, Asistente y Tesorero |
 | **Reporte de Servidores** | Administrador |
 
@@ -33,7 +33,7 @@ Menú lateral → **Consultas** → **Reportes**. Es el **centro de reportes** (
 |---|---|---|---|
 | **Cumplimiento de promesas** | Quién está al día y quién debe, con fecha de corte. | Pantalla, PDF y Excel | Administrador, Tesorero |
 | **Estados de cuenta en lote** | El estado de cuenta de muchas personas a la vez. | PDF, ZIP y Excel | Administrador, Tesorero |
-| **Reporte General** | Lo dado contra lo esperado de todas las personas activas. | PDF | Administrador, Tesorero |
+| **Reporte general y por persona** | Lo que dio cada persona en el año: el de todos o el de una sola. | Pantalla, PDF y Excel | Administrador, Tesorero |
 | **Reporte de contribuciones** | Contribuciones de todas las personas, de enero al mes actual. | PDF | Administrador, Tesorero |
 | **Reporte de cultos** | Cada culto de un rango: sobres, efectivo, transferencias, suelto, egresos y firmas, con totales por categoría y método de pago. | Pantalla, PDF y Excel | Administrador, Tesorero |
 | **Reporte de ingresos** | Ingresos de un rango por categoría y método de pago, comparados con el periodo anterior. (Reemplaza a la antigua tarjeta «Ingresos»; los enlaces viejos llevan a esta pantalla.) | Pantalla, PDF y Excel | Administrador, Tesorero |
@@ -130,11 +130,30 @@ Dice, a una **fecha de corte**, quién va **al día** con sus promesas y quién 
 - Lo dado en dólares se **convierte** a colones con el tipo de cambio del recuento.
 - La columna **Último aporte a sus compromisos** muestra la fecha del último sobre que cuenta para lo que la persona prometió (lo que dio en categorías sin promesa no cuenta).
 
+## Reporte general y por persona
+
+Es el más fácil para el **informe de cada año**: eliges el año y descargas. Lo ven el Administrador y el Tesorero.
+
+![Reporte general y por persona](img:reportes-general.jpg "El año (1), las descargas de todos (2) y las de una sola persona (3)")
+
+| Botón o control | Qué hace | Quién puede usarlo | Qué pasa después |
+|---|---|---|---|
+| **1. Elija el año** | Cambia el año. El año actual va de enero a hoy; uno pasado sale completo. | Administrador, Tesorero | La pantalla se actualiza sola. |
+| **Incluir también a las personas inactivas** | Agrega a quienes dieron en ese año y hoy están inactivos. Si hay alguno fuera, la pantalla lo avisa. | Administrador, Tesorero | Salen en la lista y en todas las descargas. |
+| **2. Descargar Excel** | Un archivo con la hoja **General** (todos, una línea por persona) y **una hoja por persona**. En **General**, toca un nombre para ir a su hoja. | Administrador, Tesorero | Se baja `reporte-general-2026.xlsx`. |
+| **PDF general** | Los totales de la iglesia y una línea por persona. | Administrador, Tesorero | **Ver** lo abre en otra pestaña; **Descargar** lo guarda. |
+| **PDF por persona, todos juntos** | Una hoja para cada persona, lista para imprimir y entregar. | Administrador, Tesorero | Igual: **Ver** o **Descargar**. |
+| **3. PDF / Excel** (en cada renglón) | Baja el de esa sola persona. Escribe el nombre en el buscador para encontrarla. | Administrador, Tesorero | Se baja con el nombre de la persona y el año. |
+
+- Todos los montos están **en colones** y sin el símbolo, para que ningún programa lo cambie por un «?».
+- **El mes que no ha terminado no se cobra todavía.** Por eso, para el informe final de un año, descárgalo **en enero** del año siguiente eligiendo el año que cerró.
+- Suma los sobres **con nombre**. Los sobres sin nombre y el dinero suelto están en el *Reporte de ingresos*.
+
 ## Estados de cuenta en lote
 
 Genera el estado de cuenta de **muchas personas a la vez**, con la misma fecha de corte. Lo ven el Administrador y el Tesorero.
 
-- **PDF:** un solo archivo con portada e índice y una persona por sección.
+- **PDF:** un solo archivo con índice y una hoja por persona.
 - **ZIP:** un PDF por persona, hasta **40 personas** por descarga (si eliges más, el sistema te pide acotar la lista).
 - **Excel:** las personas del grupo en una hoja de cálculo.
 - Si el filtro no deja a nadie, el sistema avisa que no hay nada que exportar y te pide cambiar el grupo o la selección.
@@ -169,11 +188,13 @@ Debajo del selector, la **Vista previa** muestra a las personas del reporte ante
 
 Estos también salen del centro de reportes, para Administrador y Tesorero:
 
-- **Reporte General:** el «dado contra esperado» de todas las personas activas, de enero al mes actual (PDF).
+- **Reporte general y por persona:** el de todos y el de cada persona, por año (ver arriba).
 - **Reporte de contribuciones:** las contribuciones de todas las personas, de enero al mes actual (PDF).
 - **Estado de cuenta de una persona:** el icono del documento en su renglón de **Gestionar Personas** (o **Estado de cuenta** en su ficha) abre su PDF; **Descargar** lo guarda.
 
 ## Preguntas frecuentes
+
+**¿Se borra la información de un año cuando empieza el otro?** No. Los cultos, los sobres y las promesas de cada año quedan guardados. En **Reporte general y por persona** eliges el año y sale igual que antes, aunque ya rijan las promesas nuevas.
 
 **El PDF no se abre.** Revisa que tu navegador no esté bloqueando ventanas emergentes: los PDF se abren en otra pestaña.
 
