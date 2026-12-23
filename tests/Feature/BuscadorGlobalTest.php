@@ -279,7 +279,8 @@ class BuscadorGlobalTest extends TestCase
             ['Cumplimiento de promesas', 'cumplimiento corte'],
             ['Estados de cuenta en lote', 'estados de cuenta'],
             ['Estados de cuenta en lote', 'lote'],
-            ['Reporte General', 'reporte general'],
+            ['Reporte general y por persona', 'reporte general'],
+            ['Reporte general y por persona', 'transparencia'],
         ];
 
         foreach ([$this->admin, $this->tesorero] as $usuario) {
@@ -326,12 +327,12 @@ class BuscadorGlobalTest extends TestCase
         $this->assertNotContains('Asistencia por clase', $this->titulos($this->buscar($this->miembro, 'asistencia por clase'), 'reportes'));
     }
 
-    public function test_el_reporte_general_del_buscador_abre_directo_el_pdf(): void
+    public function test_el_reporte_general_del_buscador_abre_su_pantalla(): void
     {
         $r = $this->buscar($this->tesorero, 'reporte general');
         $url = collect($r['grupos'])->firstWhere('clave', 'reportes')['items'][0]['url'];
 
-        $this->assertStringContainsString('accion=ver', $url);
+        $this->assertSame(route('reportes.general'), $url);
     }
 
     public function test_accesos_se_encuentra_por_sus_sinonimos_solo_para_el_admin(): void

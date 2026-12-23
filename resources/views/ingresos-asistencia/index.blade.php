@@ -12,9 +12,9 @@
         // regla de la ruta (role:admin,tesorero,asistente: el tesorero entra por el permiso de recuento)
         $verAsistencia = Auth::user()->canAccessAsistencia() || $verDinero;
         $tarjetas = array_values(array_filter([
+            ['ruta' => 'reportes.general', 'visible' => $verDinero, 'icono' => 'barras', 'titulo' => 'Reporte general y por persona', 'texto' => 'Lo que dio cada persona en el año: el de todos o el de una sola, para descargar.', 'formatos' => 'Pantalla, PDF y Excel'],
             ['ruta' => 'reportes.cumplimiento', 'visible' => $verDinero, 'icono' => 'check', 'titulo' => 'Cumplimiento de promesas', 'texto' => 'Quién está al día y quién debe, con fecha de corte.', 'formatos' => 'Pantalla, PDF y Excel'],
             ['ruta' => 'reportes.estados-cuenta', 'visible' => $verDinero, 'icono' => 'documento', 'titulo' => 'Estados de cuenta en lote', 'texto' => 'El estado de cuenta de muchas personas a la vez.', 'formatos' => 'PDF, ZIP y Excel'],
-            ['ruta' => 'personas.reporte-general', 'params' => ['accion' => 'ver'], 'visible' => $verDinero, 'icono' => 'barras', 'titulo' => 'Reporte General', 'texto' => 'Lo dado contra lo esperado de todas las personas activas.', 'formatos' => 'PDF'],
             ['ruta' => 'personas.reporte-pdf', 'params' => ['accion' => 'ver'], 'visible' => $verDinero, 'icono' => 'reporte', 'titulo' => 'Reporte de contribuciones', 'texto' => 'Contribuciones de todas las personas, de enero al mes actual.', 'formatos' => 'PDF'],
             ['ruta' => 'reportes.cultos', 'visible' => $verDinero, 'icono' => 'calendario', 'titulo' => 'Reporte de cultos', 'texto' => 'Cada culto de un rango: sobres, efectivo, transferencias, suelto, egresos y firmas, con totales por categoría y método de pago.', 'formatos' => 'Pantalla, PDF y Excel'],
             ['ruta' => 'reportes.ingresos', 'visible' => $verDinero, 'icono' => 'barras', 'titulo' => 'Reporte de ingresos', 'texto' => 'Ingresos de un rango por categoría y método de pago, comparados con el periodo anterior.', 'formatos' => 'Pantalla, PDF y Excel'],

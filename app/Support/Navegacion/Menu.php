@@ -186,7 +186,7 @@ class Menu
             self::extra('ingresos-asistencia.promesas-por-clase', 'Promesas por clase', 'reporte', $p['recuento'], 'reporte promesas por clase grupo', 'Reportes', 'reporte'),
             self::extra('reportes.cumplimiento', 'Cumplimiento de promesas', 'check', $p['recuento'], 'cumplimiento al dia pendientes quien debe corte fecha de corte promesas pdf excel', 'Reportes', 'reporte'),
             self::extra('reportes.estados-cuenta', 'Estados de cuenta en lote', 'documento', $p['recuento'], 'estados de cuenta lote varias personas corte pdf zip excel', 'Reportes', 'reporte'),
-            self::extra('personas.reporte-general', 'Reporte General', 'barras', $p['recuento'], 'reporte general dado contra esperado dado vs esperado todas las personas pdf', 'Reportes', 'reporte', ['accion' => 'ver']),
+            self::extra('reportes.general', 'Reporte general y por persona', 'barras', $p['recuento'], 'reporte general por persona individual cada hermano transparencia anual año dado contra esperado dado vs esperado todas las personas pdf excel descargar', 'Reportes', 'reporte'),
             self::extra('admin.servidores.reporte', 'Reporte de servidores', 'reporte', $p['admin'], 'reporte servidores asistencia de servidores pdf', 'Reportes', 'reporte'),
             self::extra('profile.edit', 'Mi cuenta', 'usuario', true, 'mi cuenta perfil nombre correo contrasena clave cambiar whatsapp avisos', 'General'),
         ];

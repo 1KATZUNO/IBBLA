@@ -10,9 +10,9 @@ use App\Models\PromesaProgramada;
 use App\Models\TenantCategory;
 use App\Services\InformePersonaService;
 use App\Services\Promesas\ActivadorCortes;
-use App\Services\ReporteGeneralService;
 use App\Services\Reportes\CandidatasSelector;
 use App\Services\Reportes\CumplimientoPromesasService;
+use App\Services\Reportes\EstadoCuentaLoteService;
 use App\Services\Reportes\FiltroPersonas;
 use App\Services\Reportes\MotorReportes;
 use App\Services\Reportes\PeriodoReporte;
@@ -137,7 +137,12 @@ class PromesasFuturasMotorTest extends TestCase
         $huella['filtro_sin'] = FiltroPersonas::desde(['grupo' => 'filtros', 'estado' => 'todos', 'promesa' => 'no'])->personas($periodo)->pluck('nombre')->all();
 
         if ($periodo->desde->year === $periodo->hasta->year && $periodo->desde->month === 1) {
-            $huella['reporte_general'] = app(ReporteGeneralService::class)->generar($periodo->desde->year, $periodo->hasta->month);
+            $lote = app(EstadoCuentaLoteService::class)->generar($periodo, FiltroPersonas::todas(), soloConDatos: true);
+            $personas = [];
+            foreach ($lote->estados as $datos) {
+                $personas[$datos['persona']->nombre] = json_decode(json_encode(array_diff_key($datos, ['persona' => null])), true);
+            }
+            $huella['reporte_general'] = ['resumen' => $lote->resumen(), 'personas' => $personas];
         }
         if ($conInformes) {
             foreach ([$this->ana, $this->beto, $this->carla, $this->nora] as $persona) {
@@ -159,28 +164,23 @@ class PromesasFuturasMotorTest extends TestCase
             ->all();
     }
 
-    /** Quita una categoria del Reporte General de una huella, comprobando que solo tenia ceros. */
+    /** Quita una categoria del reporte general de una huella, comprobando que solo tenia ceros. */
     private function sinCategoriaEnCero(array $huella, string $slug): array
     {
         if (! isset($huella['reporte_general'])) {
             return $huella;
         }
         $general = &$huella['reporte_general'];
-        $general['categoriasConPromesa'] = array_values(array_diff($general['categoriasConPromesa'], [$slug]));
-        foreach ($general['totalesGenerales']['meses'] as &$total) {
-            if (isset($total['categorias'][$slug])) {
-                $this->assertEquals(['dado' => 0, 'esperado' => 0], $total['categorias'][$slug]);
-                unset($total['categorias'][$slug]);
+        $this->assertEquals(0, $general['resumen']['categorias'][$slug]['dado'] ?? 0);
+        unset($general['resumen']['categorias'][$slug]);
+        foreach ($general['personas'] as &$datos) {
+            $this->assertEquals(0, $datos['totales_categoria'][$slug] ?? 0);
+            unset($datos['categorias'][$slug], $datos['totales_categoria'][$slug]);
+            foreach ($datos['meses'] as &$mes) {
+                $this->assertEquals(0, $mes['por_categoria'][$slug] ?? 0);
+                unset($mes['por_categoria'][$slug]);
             }
-        }
-        unset($total);
-        foreach ($general['reporteData'] as &$persona) {
-            foreach ($persona['meses'] as &$mes) {
-                if (isset($mes['categorias'][$slug])) {
-                    $this->assertEquals(['dado' => 0, 'esperado' => 0], $mes['categorias'][$slug]);
-                    unset($mes['categorias'][$slug]);
-                }
-            }
+            unset($mes);
         }
 
         return $huella;

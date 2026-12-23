@@ -21,18 +21,27 @@ class EstadoCuentaLoteService
 
     /**
      * @param  bool  $conDetalle  traer tambien un renglon por monto de cada sobre (hoja Detalle del Excel)
+     * @param  bool  $soloConDatos  dejar fuera a quien no dio ni prometio nada en el periodo, y sin tope de
+     *                              personas (reporte general: nadie que haya dado puede faltar)
      */
-    public function generar(PeriodoReporte $periodo, FiltroPersonas $filtro, bool $conDetalle = false): LoteEstadosCuenta
+    public function generar(PeriodoReporte $periodo, FiltroPersonas $filtro, bool $conDetalle = false, bool $soloConDatos = false): LoteEstadosCuenta
     {
         $personas = $filtro->personas($periodo);
         $total = $personas->count();
-        $personas = $personas->take(self::MAX_PERSONAS);
+        if (! $soloConDatos) {
+            $personas = $personas->take(self::MAX_PERSONAS);
+        }
 
         $resultado = $this->motor->calcular($periodo, $personas, $conDetalle);
 
         $estados = [];
         foreach ($personas as $persona) {
             $estados[] = $this->informe->datosDeCuenta($resultado->cuenta($persona->id), $resultado, $persona);
+        }
+
+        if ($soloConDatos) {
+            $estados = array_values(array_filter($estados, fn (array $datos) => $datos['hay_datos']));
+            $total = count($estados);
         }
 
         return new LoteEstadosCuenta($resultado->periodo, $filtro, $resultado, $estados, $total);

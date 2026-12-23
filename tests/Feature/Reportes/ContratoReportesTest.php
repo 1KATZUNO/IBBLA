@@ -6,7 +6,6 @@ use App\Models\Compromiso;
 use App\Models\TenantRole;
 use App\Models\User;
 use App\Services\InformePersonaService;
-use App\Services\ReporteGeneralService;
 use App\Services\Reportes\CumplimientoPromesasService;
 use App\Services\Reportes\Dinero;
 use App\Services\Reportes\EstadoCuentaLoteService;
@@ -27,8 +26,8 @@ use Tests\TestCase;
  * pantalla vuelve a calcular por su cuenta, esta prueba la delata.
  *
  * Salidas: el motor, el estado de cuenta (datos y PDF), el lote de estados de cuenta (datos y
- * Excel), el cumplimiento con corte (datos, pantalla, PDF y Excel), el Reporte General (datos y
- * PDF), la ficha, la pantalla de Compromisos, Mi perfil del miembro y el reporte de contribuciones (PDF).
+ * Excel), el cumplimiento con corte (datos, pantalla, PDF y Excel), el reporte general (PDF
+ * y Excel, con la hoja de cada persona), la ficha, la pantalla de Compromisos, Mi perfil del miembro y el reporte de contribuciones (PDF).
  * Dias: 20/03/2026 (marzo en curso) y 15/10/2026 (octubre en curso); todo con corte hoy.
  */
 class ContratoReportesTest extends TestCase
@@ -70,8 +69,8 @@ class ContratoReportesTest extends TestCase
         $periodoAnio = PeriodoReporte::deMeses(2026, 1, now()->month);
 
         // Salidas de grupo: una vez para las tres personas.
-        $reporteGeneral = collect(app(ReporteGeneralService::class)->generar(2026, now()->month)['reporteData'])->keyBy('nombre');
-        $textoReporteGeneral = $this->textoDelPdf($this->get(route('personas.reporte-general', ['accion' => 'ver']))->assertOk()->getContent());
+        $textoReporteGeneral = $this->textoDelPdf($this->get(route('reportes.general.pdf'))->assertOk()->getContent());
+        $excelGeneral = $this->leerExcel($this->get(route('reportes.general.excel'))->assertOk()->getContent());
         $textoContribuciones = $this->textoDelPdf($this->get(route('personas.reporte-pdf', ['accion' => 'ver']))->assertOk()->getContent());
 
         $cumplimiento = [];
@@ -107,11 +106,12 @@ class ContratoReportesTest extends TestCase
                 $this->assertCentimos($haDado, array_sum(array_column($informe['compromisos'], 'dado')), "$nombre: la tabla de compromisos cuadra con el resumen");
                 $this->assertCentimos($leCorresponde, array_sum(array_column($informe['compromisos'], 'esperado')), "$nombre: lo que corresponde cuadra con el resumen");
             }
-            $textoInforme = $this->textoDelPdf(app(InformePersonaService::class)->pdf($persona)->output());
-            $this->assertStringContainsString('₡'.number_format($cuenta->dado(), 2), $textoInforme, "$nombre: total en el PDF del estado de cuenta");
+            $textoInforme = $this->textoDelPdf(app(InformePersonaService::class)->pdf($persona));
+            $this->assertStringNotContainsString('₡', $textoInforme);
+            $this->assertStringContainsString(Dinero::numero($cuenta->dado()), $textoInforme, "$nombre: total en el PDF del estado de cuenta");
             if ($cuenta->tienePromesa()) {
-                $this->assertStringContainsString('₡'.number_format($leCorresponde, 2), $textoInforme, "$nombre: le corresponde en el PDF");
-                $this->assertStringContainsString('₡'.number_format($haDado, 2), $textoInforme, "$nombre: ha dado en el PDF");
+                $this->assertStringContainsString(Dinero::numero($leCorresponde), $textoInforme, "$nombre: le corresponde en el PDF");
+                $this->assertStringContainsString(Dinero::numero($haDado), $textoInforme, "$nombre: ha dado en el PDF");
             }
 
             // 2. Lote de estados de cuenta (datos y Excel): lo mismo que el individual.
@@ -131,7 +131,7 @@ class ContratoReportesTest extends TestCase
             $fila = $cumplimiento[$nombre];
             $this->assertSame($estado->etiqueta(), $fila->estado, "$nombre: estado en el cumplimiento");
             $this->assertCentimos($haDado, $fila->haDado(), "$nombre: ha dado en el cumplimiento");
-            $this->assertStringContainsString(Dinero::formato($fila->haDado()), $textoCumplimiento, "$nombre: ha dado en el PDF del cumplimiento");
+            $this->assertStringContainsString(Dinero::numero($fila->haDado()), $textoCumplimiento, "$nombre: ha dado en el PDF del cumplimiento");
             $this->assertStringContainsString(e(Dinero::formato($fila->haDado())), $pantallaCumplimiento, "$nombre: ha dado en la pantalla del cumplimiento");
             if ($cuenta->tienePromesa()) {
                 $this->assertCentimos($leCorresponde, $fila->leCorresponde(), "$nombre: le correspondia en el cumplimiento");
@@ -145,26 +145,27 @@ class ContratoReportesTest extends TestCase
                 $this->assertCentimos($fila->haDado(), $hoja->getCell('B'.$this->filaDe($hoja, 'A', $nombre))->getValue(), "$nombre: ha dado en el Excel (sin promesa)");
             }
 
-            // 4. Reporte General: totales y cada mes x categoria (solo quien tiene promesa).
+            // 4. Reporte general: la fila de la persona en el PDF y en el Excel, y su propia hoja.
+            $this->assertStringContainsString($nombre, $textoReporteGeneral);
+            $this->assertStringContainsString(Dinero::numero($cuenta->dado()), $textoReporteGeneral, "$nombre: total en el PDF del reporte general");
+            $general = $excelGeneral->getSheetByName('General');
+            $filaGeneral = $this->filaDe($general, 'A', $nombre);
+            $this->assertCentimos($cuenta->dado(), $general->getCell($this->columnaDe($general, 'Total que dio').$filaGeneral)->getValue(), "$nombre: total en el Excel general");
+            $hojaPersona = $excelGeneral->getSheetByName($nombre);
+            $filaTotal = $this->filaDe($hojaPersona, 'A', 'Total');
+            $this->assertCentimos($cuenta->dado(), $hojaPersona->getCell($this->columnaDe($hojaPersona, 'Total del mes').$filaTotal)->getValue(), "$nombre: total en su hoja del Excel");
             if ($cuenta->tienePromesa()) {
-                $filaRg = $reporteGeneral[$nombre];
-                $this->assertCentimos($haDado, $filaRg['totales']['dado'], "$nombre: dado del Reporte General");
-                $this->assertCentimos($leCorresponde, $filaRg['totales']['esperado'], "$nombre: esperado del Reporte General");
-                $this->assertCentimos($diferencia, $filaRg['totales']['diferencia'], "$nombre: diferencia del Reporte General");
-                foreach ($resultado->periodo->meses() as $m => $mes) {
-                    foreach ($filaRg['meses'][$m]['categorias'] as $categoria => $valores) {
-                        $this->assertCentimos($cuenta->esperado($mes->clave, $categoria), $valores['esperado'], "$nombre {$mes->nombre} $categoria: esperado del Reporte General");
-                    }
+                $this->assertStringContainsString(Dinero::numero($leCorresponde), $textoReporteGeneral, "$nombre: prometio en el PDF del reporte general");
+                foreach (['Prometió a la fecha' => $leCorresponde, 'Dio para sus promesas' => $haDado, 'Le falta (−) o dio de más (+)' => $diferencia] as $titulo => $valor) {
+                    $this->assertCentimos($valor, $general->getCell($this->columnaDe($general, $titulo).$filaGeneral)->getValue(), "$nombre: $titulo en el Excel general");
                 }
-                $this->assertStringContainsString('TOTAL '.mb_strtoupper($nombre), $textoReporteGeneral);
-                $this->assertStringContainsString(number_format($haDado, 0), $textoReporteGeneral, "$nombre: total dado en el PDF del Reporte General");
             } else {
-                $this->assertArrayNotHasKey($nombre, $reporteGeneral->all(), "$nombre: sin promesa no va en el Reporte General");
+                $this->assertSame('Sin promesa', $general->getCell($this->columnaDe($general, 'Estado').$filaGeneral)->getValue());
             }
 
             // 5. Reporte de contribuciones: total por persona (todas las categorias de la iglesia).
             $categoriasIglesia = array_keys($resultado->categorias);
-            $this->assertStringContainsString('₡'.number_format($cuenta->dado(null, $categoriasIglesia), 2), $textoContribuciones, "$nombre: total en el reporte de contribuciones");
+            $this->assertStringContainsString(Dinero::numero($cuenta->dado(null, $categoriasIglesia)), $textoContribuciones, "$nombre: total en el reporte de contribuciones");
 
             // 6. Ficha de la persona: lo dado en el anio al corte (dolares convertidos, nada futuro).
             $ficha = $this->get(route('personas.show', $persona))->assertOk()->assertSee('₡'.number_format($cuenta->dado(), 2));
@@ -198,16 +199,21 @@ class ContratoReportesTest extends TestCase
         // se cobran enero y febrero; lo dado cuenta hasta hoy y solo en categorias prometidas.
         Carbon::setTestNow('2026-03-20 10:00:00');
         $this->actingAs($this->admin);
-        $reporte = collect(app(ReporteGeneralService::class)->generar(2026, 3)['reporteData'])->keyBy('nombre');
+        $lote = app(EstadoCuentaLoteService::class)->generar(PeriodoReporte::deMeses(2026, 1, 3), FiltroPersonas::todas(), soloConDatos: true);
+        $cifras = [];
+        foreach ($lote->estados as $datos) {
+            $cifras[$datos['persona']->nombre] = [$datos['total_dado'], $datos['total_esperado'], $datos['dado_en_compromisos'], $datos['diferencia']];
+        }
 
         // Ana: esperado ene (10.000 + 2.000 x 4 + $10 x 500) + feb (10.000 + 2.000 x 4 + 5.000) = 46.000;
-        // dado misiones 30.200,50 + construccion 2.000 + seminario 3.625 (sin campa ni diezmo).
-        $this->assertEquals(['dado' => 35825.5, 'esperado' => 46000, 'diferencia' => -10174.5], $reporte['Ana Mora']['totales']);
+        // para sus promesas: misiones 30.200,50 + construccion 2.000 + seminario 3.625 (sin campa ni diezmo).
+        $this->assertEquals([68825.5, 46000, 35825.5, -10174.5], $cifras['Ana Mora']);
         // Carla: campa 9.000,10 + micro 3.000; esperado (campa 2.000 + 3.000, que se suman, + micro 3.000) x 2.
         // pro_templo no es de compromiso.
-        $this->assertEquals(['dado' => 12000.1, 'esperado' => 16000, 'diferencia' => -3999.9], $reporte['Carla Solano']['totales']);
-        // Beto no tiene promesa; ni la inactiva ni la de otra iglesia.
-        $this->assertSame(['Ana Mora', 'Carla Solano'], $reporte->keys()->all());
+        $this->assertEquals([12500.1, 16000, 12000.1, -3999.9], $cifras['Carla Solano']);
+        // Beto no tiene promesa, pero lo que dio cuenta en el general. Ni la inactiva ni la de otra iglesia.
+        $this->assertSame(['Ana Mora', 'Beto Rojas', 'Carla Solano'], array_keys($cifras));
+        $this->assertEquals(25000, $cifras['Beto Rojas'][0]);
     }
 
     /** Usuario miembro ligado a la persona (para ver su Mi perfil). */

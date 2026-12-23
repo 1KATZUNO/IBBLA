@@ -233,7 +233,8 @@ class ImportacionPromesasFuturasTest extends TestCase
             route('ingresos-asistencia.promesas', ['anio' => 2026]),
             route('reportes.cumplimiento', ['corte' => '2026-11-24']),
             route('dashboard.promesas'),
-            route('personas.reporte-general', ['accion' => 'ver']),
+            route('reportes.general'),
+            route('reportes.general.pdf'),
             route('personas.index'),
         ];
         // Fuera lo que cambia en cada peticion: token CSRF y fecha / id del PDF

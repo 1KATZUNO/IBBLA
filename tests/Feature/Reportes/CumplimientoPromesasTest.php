@@ -277,9 +277,9 @@ class CumplimientoPromesasTest extends TestCase
         $this->assertStringContainsString('Pendientes (4)', $texto);
         $this->assertStringContainsString('Al día (2)', $texto);
         $this->assertStringContainsString('Aportan sin promesa registrada (1)', $texto);
-        $this->assertStringContainsString('Beto Rojas (₡6,235)', $texto);
-        $this->assertStringContainsString('-₡154,174', $texto);
-        $this->assertStringContainsString('₡348,000', $texto);
+        $this->assertStringContainsString('Beto Rojas (6,235)', $texto);
+        $this->assertStringContainsString('-154,174', $texto);
+        $this->assertStringContainsString('348,000', $texto);
         $this->assertStringContainsString('Página 1 de 1', $texto);
 
         $auditoria = AuditLog::where('action', AuditoriaReportes::ACCION)->sole();

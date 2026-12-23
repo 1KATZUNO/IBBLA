@@ -185,7 +185,8 @@ Route::middleware(['auth', 'role:admin,tesorero', 'audit'])->group(function () {
     Route::get('/ingresos-asistencia/excel-ingresos', [IngresosAsistenciaController::class, 'excelIngresos'])->name('ingresos-asistencia.excel-ingresos');
     Route::get('/ingresos-asistencia/excel-promesas', [IngresosAsistenciaController::class, 'excelPromesas'])->name('ingresos-asistencia.excel-promesas');
     Route::get('personas/reporte-pdf', [PersonaController::class, 'reportePdf'])->name('personas.reporte-pdf');
-    Route::get('personas/reporte-general', [PersonaController::class, 'reporteGeneral'])->name('personas.reporte-general');
+    // El Reporte General viejo (una pagina por persona) lo reemplaza la pantalla nueva; los enlaces guardados llegan a ella
+    Route::redirect('personas/reporte-general', '/reportes/general')->name('personas.reporte-general');
     // Estado de cuenta de la persona en PDF (el mismo informe que se manda por WhatsApp), ?accion=ver|descargar
     Route::get('personas/{persona}/informe', [App\Http\Controllers\InformePersonaController::class, 'show'])->name('personas.informe');
 });
@@ -227,7 +228,17 @@ Route::middleware(['auth', 'role:admin,tesorero'])->prefix('reportes')->name('re
     Route::get('/ingresos/pdf', [App\Http\Controllers\Reportes\IngresosController::class, 'pdf'])->name('ingresos.pdf');
     Route::get('/ingresos/excel', [App\Http\Controllers\Reportes\IngresosController::class, 'excel'])->name('ingresos.excel');
 
-    // Estados de cuenta de un grupo (HU-R5): pantalla, PDF con portada e indice, ZIP con un PDF por persona y Excel
+    // Reporte general y por persona de un año: Excel (General + una hoja por persona), PDF general, PDF con una
+    // hoja por persona y PDF o Excel de una sola
+    Route::controller(App\Http\Controllers\Reportes\ReporteGeneralController::class)->prefix('general')->name('general')->group(function () {
+        Route::get('/', 'index');
+        Route::get('/excel', 'excel')->name('.excel');
+        Route::get('/pdf', 'pdf')->name('.pdf');
+        Route::get('/pdf-personas', 'pdfPersonas')->name('.pdf-personas');
+        Route::get('/persona/{persona}/{formato}', 'persona')->whereNumber('persona')->whereIn('formato', ['pdf', 'excel'])->name('.persona');
+    });
+
+    // Estados de cuenta de un grupo (HU-R5): pantalla, PDF con indice, ZIP con un PDF por persona y Excel
     Route::get('/estados-de-cuenta', [App\Http\Controllers\Reportes\EstadosCuentaController::class, 'index'])->name('estados-cuenta');
     Route::get('/estados-de-cuenta/pdf', [App\Http\Controllers\Reportes\EstadosCuentaController::class, 'pdf'])->name('estados-cuenta.pdf');
     Route::get('/estados-de-cuenta/zip', [App\Http\Controllers\Reportes\EstadosCuentaController::class, 'zip'])->name('estados-cuenta.zip');

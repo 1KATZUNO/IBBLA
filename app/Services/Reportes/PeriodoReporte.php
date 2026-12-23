@@ -214,6 +214,14 @@ final class PeriodoReporte
         return $this->desde->month === $this->hasta->month ? $fin.' '.$this->hasta->year : $inicio.' - '.$fin.' '.$this->hasta->year;
     }
 
+    /** Las fechas en palabras: "Del 1 de enero al 23 de diciembre de 2026". */
+    public function textoFechas(): string
+    {
+        $dia = fn (CarbonImmutable $f, bool $conAnio) => $f->day.' de '.mb_strtolower(self::NOMBRES_MESES[$f->month]).($conAnio ? ' de '.$f->year : '');
+
+        return 'Del '.$dia($this->desde, $this->abarcaVariosAnios()).' al '.$dia($this->hasta, true);
+    }
+
     /** Meses que se cobran, en minuscula: "enero a septiembre", "enero", "noviembre de 2025 a febrero de 2026" o "" si ninguno. */
     public function textoMesesCobrables(): string
     {

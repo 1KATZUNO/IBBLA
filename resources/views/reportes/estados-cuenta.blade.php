@@ -127,7 +127,7 @@
     <div class="bg-blue-50 border border-blue-100 rounded-lg px-4 py-3 text-sm text-blue-900">
         <p>
             <span class="font-semibold">{{ $periodo->etiqueta() }} · {{ $filtro->descripcion() }} · {{ $cantidad }} {{ $cantidad === 1 ? 'persona' : 'personas' }}.</span>
-            El PDF trae una portada, un índice y el estado de cuenta de cada persona en páginas aparte (el mismo contenido del estado de cuenta individual).
+            El PDF trae un índice y una hoja por persona (el mismo contenido del estado de cuenta individual).
             El Excel trae un resumen por persona, sus compromisos y el detalle de cada sobre.
             {{ $lote->explicacionEsperado() }}
         </p>

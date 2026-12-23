@@ -9,8 +9,6 @@ use App\Models\Compromiso;
 use App\Models\ClaseAsistencia;
 use App\Models\Ministerio;
 use App\Models\User;
-use App\Services\ReporteGeneralPdf;
-use App\Services\ReporteGeneralService;
 use App\Services\Reportes\Dinero;
 use App\Services\Reportes\MotorReportes;
 use App\Services\Reportes\PeriodoReporte;
@@ -663,38 +661,6 @@ class PersonaController extends Controller
 
         $contenido = $pdf->generar($resultado, $personas);
         $nombreArchivo = 'reporte-contribuciones-' . $anioActual . '-' . str_pad($mesActual, 2, '0', STR_PAD_LEFT) . '.pdf';
-        $disposicion = $validated['accion'] === 'descargar' ? 'attachment' : 'inline';
-
-        return response($contenido, 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => HeaderUtils::makeDisposition($disposicion, $nombreArchivo),
-            'Content-Length' => strlen($contenido),
-        ]);
-    }
-
-    /**
-     * Genera el reporte general (dado vs esperado por mes y categoria) de enero
-     * al mes actual.
-     *
-     * Antes la vista pdfs/reporte-general se maquetaba con DomPDF: con un anio de
-     * datos (~140 personas) tardaba ~4 minutos y nginx respondia 504. Los datos
-     * los arma ReporteGeneralService (las mismas reglas de siempre) y el PDF lo
-     * dibuja ReporteGeneralPdf directamente sobre el canvas de DomPDF.
-     */
-    public function reporteGeneral(Request $request, ReporteGeneralService $servicio, ReporteGeneralPdf $pdf)
-    {
-        $validated = $request->validate([
-            'accion' => 'required|in:ver,descargar',
-        ]);
-
-        $ahora = now();
-        $anioActual = $ahora->year;
-        $mesActual = $ahora->month;
-
-        $reporte = $servicio->generar($anioActual, $mesActual);
-        $contenido = $pdf->render($reporte, $anioActual, $mesActual, tenant_pdf_data(), $ahora);
-
-        $nombreArchivo = 'reporte-general-' . $anioActual . '-' . str_pad($mesActual, 2, '0', STR_PAD_LEFT) . '.pdf';
         $disposicion = $validated['accion'] === 'descargar' ? 'attachment' : 'inline';
 
         return response($contenido, 200, [

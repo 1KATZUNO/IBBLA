@@ -36,4 +36,14 @@ final class Dinero
 
         return $conSigno && $redondeado > 0 ? '+'.$texto : $texto;
     }
+
+    /**
+     * "1,234", "-1,234" y, con signo, "+1,234": sin simbolo de moneda, para los PDF de personas. Al
+     * copiar o convertir esos PDF a Excel, el simbolo ₡ salia como "?" en algunos programas; el
+     * documento dice una sola vez que los montos van en colones.
+     */
+    public static function numero(float $colones, int $decimales = 0, bool $conSigno = false): string
+    {
+        return str_replace(self::SIMBOLO, '', self::formato($colones, $decimales, $conSigno));
+    }
 }

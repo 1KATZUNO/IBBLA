@@ -17,7 +17,7 @@ use Tests\TestCase;
 use ZipArchive;
 
 /**
- * Estados de cuenta en lote (HU-R5): un PDF con portada, indice y una seccion por persona, un ZIP
+ * Estados de cuenta en lote (HU-R5): un PDF con indice y una hoja por persona, un ZIP
  * con un PDF por persona y un Excel con resumen, compromisos y detalle. Hoy simulado: 15/10/2026;
  * escenario en CreaEscenarioReportes (Ana, Beto y Carla).
  */
@@ -75,7 +75,7 @@ class EstadosCuentaLoteTest extends TestCase
             ->assertDontSee('Zoe Ajena');
     }
 
-    public function test_el_pdf_tiene_portada_indice_y_una_seccion_por_persona(): void
+    public function test_el_pdf_tiene_indice_y_una_hoja_por_persona(): void
     {
         $respuesta = $this->actingAs($this->admin)->get(route('reportes.estados-cuenta.pdf', $this->parametros(['accion' => 'descargar'])));
 
@@ -85,22 +85,24 @@ class EstadosCuentaLoteTest extends TestCase
 
         $pdf = $respuesta->getContent();
         $texto = $this->textoDelPdf($pdf);
-        // Portada (1) + indice (2) + una pagina por persona.
-        $this->assertSame(5, $this->paginasDelPdf($pdf));
+        // Indice (1) + una pagina por persona.
+        $this->assertSame(4, $this->paginasDelPdf($pdf));
         $this->assertStringContainsString('Estados de cuenta', $texto);
         $this->assertStringContainsString('3 personas', $texto);
-        $this->assertStringContainsString('Índice', $texto);
+        $this->assertStringContainsString('una hoja para cada una', $texto);
         foreach (['Ana Mora', 'Beto Rojas', 'Carla Solano'] as $nombre) {
             $this->assertStringContainsString($nombre, $texto);
         }
-        // Numeros de pagina del indice: Ana 3, Beto 4, Carla 5.
-        $this->assertMatchesRegularExpression('/Ana Mora\n3\n/', $texto);
-        $this->assertMatchesRegularExpression('/Carla Solano\n5\n/', $texto);
-        // Cifras de Ana (enero a marzo): compromisos ₡71,000.00, dado en compromisos ₡35,825.50.
-        $this->assertStringContainsString('₡71,000.00', $texto);
-        $this->assertStringContainsString('₡35,825.50', $texto);
-        $this->assertStringContainsString('-₡35,174.50', $texto);
-        $this->assertStringContainsString('Página 5 de 5', $texto);
+        // Numeros de pagina del indice: Ana 2, Beto 3, Carla 4.
+        $this->assertMatchesRegularExpression('/Ana Mora\n2\n/', $texto);
+        $this->assertMatchesRegularExpression('/Carla Solano\n4\n/', $texto);
+        // Cifras de Ana (enero a marzo): prometio 71.000, dio 35.825,50 para sus promesas. Sin el simbolo
+        // ₡: algunos programas lo cambian por «?» al abrir o convertir el PDF.
+        $this->assertStringContainsString('71,000', $texto);
+        $this->assertStringContainsString('35,826', $texto);
+        $this->assertStringContainsString('Montos en colones', $texto);
+        $this->assertStringNotContainsString('₡', $texto);
+        $this->assertStringContainsString('Página 4 de 4', $texto);
 
         $detalles = json_decode(AuditLog::where('action', AuditoriaReportes::ACCION)->sole()->details, true);
         $this->assertSame(['estados-de-cuenta', 'pdf', 3], [$detalles['reporte'], $detalles['formato'], $detalles['personas']]);
@@ -123,8 +125,8 @@ class EstadosCuentaLoteTest extends TestCase
         $this->assertSame(['estado-cuenta_ana-mora_2026-01_2026-03.pdf', 'estado-cuenta_carla-solano_2026-01_2026-03.pdf'], $nombres);
         $texto = $this->textoDelPdf($zip->getFromName('estado-cuenta_ana-mora_2026-01_2026-03.pdf'));
         $zip->close();
-        $this->assertStringContainsString('Estado de cuenta - Ana Mora', $texto);
-        $this->assertStringContainsString('₡71,000.00', $texto);
+        $this->assertStringContainsString('Ana Mora', $texto);
+        $this->assertStringContainsString('71,000', $texto);
 
         $this->assertSame('zip', json_decode(AuditLog::where('action', AuditoriaReportes::ACCION)->sole()->details, true)['formato']);
     }

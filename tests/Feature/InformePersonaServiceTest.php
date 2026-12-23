@@ -205,7 +205,7 @@ class InformePersonaServiceTest extends TestCase
     public function test_el_pdf_se_genera_con_datos_y_sin_datos(): void
     {
         foreach ([$this->cargarAna(), $this->crearPersona('Sin Datos', '8888-0000')] as $persona) {
-            $salida = $this->servicio()->pdf($persona)->output();
+            $salida = $this->servicio()->pdf($persona);
 
             $this->assertStringStartsWith('%PDF', $salida);
         }

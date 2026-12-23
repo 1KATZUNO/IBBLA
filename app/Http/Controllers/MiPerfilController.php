@@ -20,10 +20,7 @@ class MiPerfilController extends Controller
                 ->with('error', 'No se encontró información de persona asociada.');
         }
 
-        $pdf = $informe->pdf($persona);
-        $nombre = $informe->nombreArchivo($persona);
-
-        return $request->input('accion') === 'descargar' ? $pdf->download($nombre) : $pdf->stream($nombre);
+        return $informe->respuesta($persona, $request->input('accion') === 'descargar');
     }
 
     public function index()
