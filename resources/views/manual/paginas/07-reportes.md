@@ -33,8 +33,8 @@ Menú lateral → **Consultas** → **Reportes**. Es el **centro de reportes** (
 |---|---|---|---|
 | **Cumplimiento de promesas** | Quién está al día y quién debe, con fecha de corte. | Pantalla, PDF y Excel | Administrador, Tesorero |
 | **Estados de cuenta en lote** | El estado de cuenta de muchas personas a la vez. | PDF, ZIP y Excel | Administrador, Tesorero |
-| **Reporte general y por persona** | Lo que dio cada persona en el año: el de todos o el de una sola. | Pantalla, PDF y Excel | Administrador, Tesorero |
-| **Reporte de contribuciones** | Contribuciones de todas las personas, de enero al mes actual. | PDF | Administrador, Tesorero |
+| **Reporte general y por persona** | Lo que dio cada persona en el corte: el de todos o el de una sola. | Pantalla, PDF y Excel | Administrador, Tesorero |
+| **Reporte de contribuciones** | Contribuciones de todas las personas, desde que empezó el corte. | PDF | Administrador, Tesorero |
 | **Reporte de cultos** | Cada culto de un rango: sobres, efectivo, transferencias, suelto, egresos y firmas, con totales por categoría y método de pago. | Pantalla, PDF y Excel | Administrador, Tesorero |
 | **Reporte de ingresos** | Ingresos de un rango por categoría y método de pago, comparados con el periodo anterior. (Reemplaza a la antigua tarjeta «Ingresos»; los enlaces viejos llevan a esta pantalla.) | Pantalla, PDF y Excel | Administrador, Tesorero |
 | **Promesas** | Promesas y compromisos por persona. | Pantalla, PDF y Excel | Administrador, Tesorero |
@@ -132,21 +132,22 @@ Dice, a una **fecha de corte**, quién va **al día** con sus promesas y quién 
 
 ## Reporte general y por persona
 
-Es el más fácil para el **informe de cada año**: eliges el año y descargas. Lo ven el Administrador y el Tesorero.
+Es el más fácil para el **informe de cada corte**: eliges el corte y descargas. Lo ven el Administrador y el Tesorero.
 
-![Reporte general y por persona](img:reportes-general.jpg "El año (1), las descargas de todos (2) y las de una sola persona (3)")
+![Reporte general y por persona](img:reportes-general.jpg "El corte (1), las descargas de todos (2) y las de una sola persona (3)")
 
 | Botón o control | Qué hace | Quién puede usarlo | Qué pasa después |
 |---|---|---|---|
-| **1. Elija el año** | Cambia el año. El año actual va de enero a hoy; uno pasado sale completo. | Administrador, Tesorero | La pantalla se actualiza sola. |
-| **Incluir también a las personas inactivas** | Agrega a quienes dieron en ese año y hoy están inactivos. Si hay alguno fuera, la pantalla lo avisa. | Administrador, Tesorero | Salen en la lista y en todas las descargas. |
-| **2. Descargar Excel** | Un archivo con la hoja **General** (todos, una línea por persona) y **una hoja por persona**. En **General**, toca un nombre para ir a su hoja. | Administrador, Tesorero | Se baja `reporte-general-2026.xlsx`. |
+| **1. Elija el corte** | Cambia el corte. El que está en curso va hasta hoy; uno que ya cerró sale completo. | Administrador, Tesorero | La pantalla se actualiza sola. |
+| **Incluir también a las personas inactivas** | Agrega a quienes dieron en ese corte y hoy están inactivos. Si hay alguno fuera, la pantalla lo avisa. | Administrador, Tesorero | Salen en la lista y en todas las descargas. |
+| **2. Descargar Excel** | Un archivo con la hoja **General** (todos, una línea por persona) y **una hoja por persona**. En **General**, toca un nombre para ir a su hoja. | Administrador, Tesorero | Se baja el archivo con el nombre del corte. |
 | **PDF general** | Los totales de la iglesia y una línea por persona. | Administrador, Tesorero | **Ver** lo abre en otra pestaña; **Descargar** lo guarda. |
 | **PDF por persona, todos juntos** | Una hoja para cada persona, lista para imprimir y entregar. | Administrador, Tesorero | Igual: **Ver** o **Descargar**. |
-| **3. PDF / Excel** (en cada renglón) | Baja el de esa sola persona. Escribe el nombre en el buscador para encontrarla. | Administrador, Tesorero | Se baja con el nombre de la persona y el año. |
+| **3. PDF / Excel** (en cada renglón) | Baja el de esa sola persona. Escribe el nombre en el buscador para encontrarla. | Administrador, Tesorero | Se baja con el nombre de la persona y el corte. |
 
 - Todos los montos están **en colones** y sin el símbolo, para que ningún programa lo cambie por un «?».
-- **El mes que no ha terminado no se cobra todavía.** Por eso, para el informe final de un año, descárgalo **en enero** del año siguiente eligiendo el año que cerró.
+- **El mes que no ha terminado no se cobra todavía.** Por eso, para el informe final, descárgalo cuando el corte **ya cerró**: la pantalla te dice en qué mes volver.
+- **De qué mes a qué mes va cada corte** lo deciden los cortes que programa la iglesia en *Promesas futuras*. Si el corte empieza en enero, va de enero a diciembre; si empieza en diciembre, de diciembre a noviembre. Dura 12 meses, o menos si se programa otro antes. El estado de cuenta, los compromisos y el reporte de contribuciones usan el mismo corte.
 - Suma los sobres **con nombre**. Los sobres sin nombre y el dinero suelto están en el *Reporte de ingresos*.
 
 ## Estados de cuenta en lote
@@ -188,13 +189,13 @@ Debajo del selector, la **Vista previa** muestra a las personas del reporte ante
 
 Estos también salen del centro de reportes, para Administrador y Tesorero:
 
-- **Reporte general y por persona:** el de todos y el de cada persona, por año (ver arriba).
-- **Reporte de contribuciones:** las contribuciones de todas las personas, de enero al mes actual (PDF).
+- **Reporte general y por persona:** el de todos y el de cada persona, por corte (ver arriba).
+- **Reporte de contribuciones:** las contribuciones de todas las personas, desde que empezó el corte hasta hoy (PDF).
 - **Estado de cuenta de una persona:** el icono del documento en su renglón de **Gestionar Personas** (o **Estado de cuenta** en su ficha) abre su PDF; **Descargar** lo guarda.
 
 ## Preguntas frecuentes
 
-**¿Se borra la información de un año cuando empieza el otro?** No. Los cultos, los sobres y las promesas de cada año quedan guardados. En **Reporte general y por persona** eliges el año y sale igual que antes, aunque ya rijan las promesas nuevas.
+**¿Se borra la información de un corte cuando empieza el otro?** No. Los cultos, los sobres y las promesas de cada corte quedan guardados. En **Reporte general y por persona** eliges el corte y sale igual que antes, aunque ya rijan las promesas nuevas.
 
 **El PDF no se abre.** Revisa que tu navegador no esté bloqueando ventanas emergentes: los PDF se abren en otra pestaña.
 

@@ -9,7 +9,7 @@ use App\Services\Reportes\EstadoCuentaLoteService;
 use App\Services\Reportes\Exportaciones\ReporteGeneralExcel;
 use App\Services\Reportes\Exportaciones\ReporteGeneralPdf;
 use App\Services\Reportes\FiltroPersonas;
-use App\Services\Reportes\PeriodoReporte;
+use App\Services\Reportes\PeriodosPorCorte;
 use App\Models\AvisoWhatsApp;
 use App\Models\User;
 use App\Services\WhatsApp\WhatsAppService;
@@ -424,7 +424,7 @@ class VerificarIbbla extends Command
         $umbral = max(1.0, (float) $this->option('umbral'));
         $hoy = now();
 
-        $lote = fn () => app(EstadoCuentaLoteService::class)->generar(PeriodoReporte::deMeses($hoy->year, 1, $hoy->month), FiltroPersonas::todas(), soloConDatos: true);
+        $lote = fn () => app(EstadoCuentaLoteService::class)->generar(app(PeriodosPorCorte::class)->de()->periodo(), FiltroPersonas::todas(), soloConDatos: true);
         $this->medir('Reporte General (PDF)', $umbral, fn () => $this->tamanoPdf(app(ReporteGeneralPdf::class)->generar($lote())));
         $this->medir('Reporte General (Excel)', $umbral, fn () => round(strlen(app(ReporteGeneralExcel::class)->generar($lote())->contenido()) / 1024).' KB');
 
